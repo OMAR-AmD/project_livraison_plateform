@@ -557,7 +557,10 @@ operator cannot read a score as a verdict.
 (unsupervised) was built, measured and **rejected** — see
 `ml/supervised_vs_unsupervised.py`. At a 2% false-positive rate the supervised RF
 scores roughly 0.78/0.896 (precision/recall) vs 0.585/0.358 for the speed-rule
-baseline; the unsupervised variant did not beat it.
+baseline; the unsupervised variant did not beat it. Those 0.78/0.896 figures are
+the **training holdout** and are optimistic: the 0.82 threshold was selected on
+the same set, and the training set includes fraud rows from it. The defensible
+number is the noisy holdout at fixed threshold: **0.636/0.443**.
 
 ### 10.2 RAG assistant (convenience feature)
 
@@ -570,6 +573,13 @@ state (status, price, payment).
 embeddings, pgvector store (HNSW, cosine, 768 dims). The corpus
 (`faq.txt`) is **rebuilt on every startup**.
 
+**Deterministic FAQ fast path.** The eight static FAQ topics (delay/refund,
+cold chain, damaged items, payment, coverage, pricing, cancellation, phone) are
+answered by `FaqPolicyAnswerer` in code before the LLM; the LLM/vector store/tools
+handle specific orders and open-ended questions. Regression: **15/15**. This
+prevents the local 3B model from turning the max/floor price into "base plus
+per-km" or denying a 15-minute delay.
+
 **Tool safety.** The model supplies an *ID*, but never an *identity*.
 `AiConfiguration` resolves the caller from `SecurityContextHolder` and delegates
 to `DeliveryService.cancelDelivery(id, client)`, which verifies ownership and
@@ -578,9 +588,10 @@ no ownership check, which would have let any authenticated client delete another
 user's delivery by naming its UUID.
 
 **Graceful degradation.** If Ollama (or the vector store) is unavailable, the
-widget reports itself unavailable and **the rest of the platform is unaffected** —
-the platform still starts, books, prices, pays, dispatches and tracks. This is
-why the AI assistant cannot break the build or the deploy.
+eight static FAQ topics still get deterministic answers; specific-order and
+open-ended questions report the assistant unavailable. **The rest of the platform
+is unaffected** — the platform still starts, books, prices, pays, dispatches and
+tracks. This is why the AI assistant cannot break the build or the deploy.
 
 ---
 

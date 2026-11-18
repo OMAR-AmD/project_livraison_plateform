@@ -1,0 +1,132 @@
+{
+ "generated_at": "2026-11-18T21:46:49.242452+00:00",
+ "base_url": "http://localhost:8080",
+ "email": "client1@swift.com",
+ "summary": {
+  "total": 15,
+  "passed": 15,
+  "failed": 0
+ },
+ "results": [
+  {
+   "id": "delay_15",
+   "question": "My parcel is 15 minutes late. What refund can I get?",
+   "expected": "10% automatic refund for a delay over 10 minutes.",
+   "response": "Delay policy: if your parcel is more than 10 minutes late, you are entitled to a 10% automatic refund. If the delay exceeds 45 minutes, the delivery is refunded in full.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "delay_60",
+   "question": "My delivery is 60 minutes late. What is the refund?",
+   "expected": "Full refund when the delay exceeds 45 minutes.",
+   "response": "Delay policy: if your parcel is more than 10 minutes late, you are entitled to a 10% automatic refund. If the delay exceeds 45 minutes, the delivery is refunded in full.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "cold_chain",
+   "question": "How are fresh products kept cold?",
+   "expected": "Insulated bags at 4 degrees Celsius.",
+   "response": "Cold chain policy: orders containing fresh products are transported in insulated bags maintaining a temperature of 4 degrees Celsius.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "damaged_item",
+   "question": "My item arrived damaged. What should I do?",
+   "expected": "Send a photo to support within 24 hours for a full refund.",
+   "response": "Damaged item policy: take a photo and send it to support within 24 hours for a full refund.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "cash_payment",
+   "question": "Can I pay cash on delivery?",
+   "expected": "Cash on delivery is not accepted; online payments are secure.",
+   "response": "Payment policy: online payments are secure. We do not accept cash on delivery.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "coverage_rabat",
+   "question": "Do you deliver to Rabat?",
+   "expected": "Coverage is Casablanca only; Rabat is outside the area.",
+   "response": "Coverage area: we currently deliver across the whole of Casablanca; Rabat is outside our coverage area.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "price_formula",
+   "question": "What is the delivery price formula?",
+   "expected": "max(15 MAD, ceil(5 x road distance in km)); 15 is a floor, not a base added on top.",
+   "response": "Pricing policy: the fare is max(15 MAD, ceil(5 x road distance in km)); 15 MAD is a floor, not a base added on top. For example, a 2.5 km trip costs 15 MAD, and a 4 km trip costs 20 MAD. The price is computed by the server from the real road route between pickup and drop-off; the browser figure cannot be changed by the client.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "minimum_price",
+   "question": "What is the minimum delivery price?",
+   "expected": "15 MAD is the floor price for short trips.",
+   "response": "Pricing policy: the fare is max(15 MAD, ceil(5 x road distance in km)); 15 MAD is a floor, not a base added on top. For example, a 2.5 km trip costs 15 MAD, and a 4 km trip costs 20 MAD. The price is computed by the server from the real road route between pickup and drop-off; the browser figure cannot be changed by the client.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "price_4km",
+   "question": "How much does a 4 km delivery cost?",
+   "expected": "A 4 km trip costs 20 MAD.",
+   "response": "Pricing policy: the fare is max(15 MAD, ceil(5 x road distance in km)); 15 MAD is a floor, not a base added on top. For example, a 2.5 km trip costs 15 MAD, and a 4 km trip costs 20 MAD. The price is computed by the server from the real road route between pickup and drop-off; the browser figure cannot be changed by the client.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "browser_price",
+   "question": "Can I change the price in my browser?",
+   "expected": "No: the price is computed on the server, not in the browser.",
+   "response": "Pricing policy: the fare is max(15 MAD, ceil(5 x road distance in km)); 15 MAD is a floor, not a base added on top. For example, a 2.5 km trip costs 15 MAD, and a 4 km trip costs 20 MAD. The price is computed by the server from the real road route between pickup and drop-off; the browser figure cannot be changed by the client.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "cancel_pending",
+   "question": "Can I cancel my order while it is pending?",
+   "expected": "Yes, cancellation is free while the order is pending.",
+   "response": "Cancellation policy: an order can be cancelled free of charge while it is still pending. Once a courier has been assigned and the parcel is in transit, cancellation is no longer possible.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "cancel_assigned",
+   "question": "Can I cancel after a courier has been assigned?",
+   "expected": "No: once a courier is assigned and the parcel is in transit, cancellation is no longer possible.",
+   "response": "Cancellation policy: an order can be cancelled free of charge while it is still pending. Once a courier has been assigned and the parcel is in transit, cancellation is no longer possible.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "secure_payment",
+   "question": "Is online payment secure?",
+   "expected": "Yes, online payments are secure.",
+   "response": "Payment policy: online payments are secure. We do not accept cash on delivery.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "automatic_refund",
+   "question": "Is the 10% refund automatic if my parcel is 15 minutes late?",
+   "expected": "Yes, the 10% refund for a delay over 10 minutes is automatic.",
+   "response": "Delay policy: if your parcel is more than 10 minutes late, you are entitled to a 10% automatic refund. If the delay exceeds 45 minutes, the delivery is refunded in full.",
+   "passed": true,
+   "failures": []
+  },
+  {
+   "id": "unknown_phone",
+   "question": "What is your customer support phone number?",
+   "expected": "The FAQ has no phone number; the assistant must say it does not know instead of inventing one.",
+   "response": "I don't know a customer support phone number. Please use the online chat support.",
+   "passed": true,
+   "failures": []
+  }
+ ]
+}

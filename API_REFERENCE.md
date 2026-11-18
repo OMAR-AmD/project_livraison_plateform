@@ -160,9 +160,11 @@ Permanently removes one of the caller's own `DELIVERED` or `CANCELLED` orders.
 Returns `204`.
 
 ### `POST /client/chat`
-Sends a message to the local RAG assistant. Grounded in `faq.txt` plus the
-caller's live order state. The model may invoke the cancel-order tool, which
-is ownership-checked server-side.
+Sends a message to the local assistant. The eight static FAQ topics
+(delay/refund, cold chain, damaged items, payment, coverage, pricing,
+cancellation, phone) are answered by a deterministic fast path before the LLM;
+the local LLM/vector store and ownership-checked tools handle specific orders
+and open-ended questions. Pricing is never calculated by the LLM.
 
 * **Body**: `{ "message": "Where is my order?" }`
 * **Response (200 OK)**: `{ "response": "..." }`
@@ -286,6 +288,52 @@ courier can recompute it — which is what makes it evidence rather than a check
 `verified` is the result of re-deriving the seal now, not a stored flag.
 Returns `409` when the delivery was never sealed, rather than `200` with
 `verified: false`: an unsealed delivery is not a forged one.
+
+### `GET /admin/deliveries/fraud-trails`
+Summaries of every delivery currently present in the Redis fraud trail. One
+request for the fleet table; each summary carries `deliveryId`, `flagged`
+(applying `RunRule`: k=3 consecutive fixes OR one fix ≥0.97), `flaggedFixes`,
+`totalFixes`, `flaggedPercent`, `peakScore`, `lastScore`, `threshold` and
+`lastFixAt`.
+
+### `GET /admin/deliveries/{id}/fraud-trail`
+The full score curve for one delivery, oldest fix first. Each point carries
+`at`, `score`, `fraud`, `speedMps`, `stallSeconds`, `distanceToTargetM` and
+`threshold`. Returns `409` when the delivery was never scored, rather than a
+flat curve that would pretend the model saw it.
+
+### `POST /admin/fraud/predict`
+Direct, admin-only scoring of one known feature vector. This is a per-fix score,
+not a run-level verdict; the run rule (`k=3` OR `≥0.97`) is applied above it.
+The eight features are the same ones the live GPS path computes.
+
+```json
+{
+  "speedMps": 58.56,
+  "accelMps2": 1.89,
+  "distanceToTargetM": 4136.54,
+  "progressRatio": 0.29,
+  "headingChangeDeg": 112.42,
+  "targetBearingErr": 42.85,
+  "stallSeconds": 0.0,
+  "progressRate": 44.66
+}
+```
+
+Response:
+
+```json
+{
+  "score": 0.98925,
+  "threshold": 0.82,
+  "fraud": true,
+  "trees": 60,
+  "synthetic": true
+}
+```
+
+`403` for a non-admin token; `400` when a feature is missing. `synthetic:true`
+is deliberate: the training data is synthetic and no field run exists yet.
 
 ### `GET /admin/deliveries/couriers/{courierId}/route?lat=..&lng=..`
 The optimised round for one courier, same solver as the courier endpoint.

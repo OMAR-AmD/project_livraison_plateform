@@ -126,8 +126,9 @@ rejected. Secondary: RAG with ownership-checked tools.
 | **NEW** Tests | `RunRuleTest` (9) plus run-rule cases in `FraudTrailStoreTest`. |
 | Numbers (retained) | 0.780/0.896 vs 0.585/0.358 (the speed rule is 35.8% on stall-then-vanish but only ~10% on teleports — one threshold, two patterns); noisy 0.636/0.443 inside the 2 % budget; run rule 29/400 honest (7.25 %), recall 71/98 (teleport 23/25, sprint 23/25, drift 24/25, loop 1/23). |
 | Honest limits | Synthetic training data (disclosed in the UI); the loop blind spot stated openly; the toggle rule pre-committed. |
+| Training-holdout caveat | The 0.780/0.896 figures are **optimistic**: the 0.82 threshold was selected on the same `Xte` used for the report, and `Xsup` includes fraud rows from `Xte`. The defensible number is the noisy holdout at fixed threshold: **0.636/0.443** (`AI_AUDIT_RUNBOOK.md` §3.1). |
 | Rejected alternative | Isolation Forest built, measured and rejected (`ml/supervised_vs_unsupervised.py`). |
-| Secondary | RAG assistant with ownership-checked cancel/details tools. |
+| Secondary | RAG assistant with ownership-checked cancel/details tools; the eight static FAQ topics use the deterministic `FaqPolicyAnswerer` fast path (**15/15** regression) before the local LLM. |
 
 ---
 
@@ -222,7 +223,7 @@ roadmap's Nov W1–W2 bar for what remains.)*
 
 ## 9. Sprint 1 — Business Logic & AI (Session 6)
 
-**Framing document.** `PricingService` (15 MAD base, 5/km, 45-min cap, rush 1.4×);
+**Framing document.** `PricingService` (`max(15 MAD, ceil(5 × km))`, 15 MAD is a floor, 45-min cap, rush 1.4×);
 OR-Tools VRP auto-dispatch at payment capture only; fraud training + noisy
 validation vs speed rule; HMAC proofs with fail-closed codes; fleet/proof APIs;
 RAG backend (Spring AI, pgvector, cancel/details/telemetry tools).

@@ -57,6 +57,13 @@ public class ChatService {
     /** False when the FAQ could not be embedded because Ollama was unreachable. */
     private volatile boolean retrievalReady = false;
 
+    /**
+     * The complete FAQ text, injected into every prompt because the corpus is
+     * tiny. Retrieval still runs, but a missed chunk must not make the model
+     * claim that a policy (or a price example) is unavailable.
+     */
+    private volatile String fullFaq = "";
+
     @Value("classpath:faq.txt")
     private Resource faqResource;
 
@@ -151,11 +158,15 @@ public class ChatService {
 
             TextReader textReader = new TextReader(faqResource);
             List<Document> documents = textReader.get();
+            this.fullFaq = documents.stream()
+                    .map(Document::getContent)
+                    .collect(Collectors.joining("\n"));
             TokenTextSplitter splitter = new TokenTextSplitter();
             vectorStore.add(splitter.apply(documents));
 
             retrievalReady = true;
-            log.info("FAQ loaded into the vector store ({} documents). Assistant is ready.", documents.size());
+            log.info("FAQ loaded into the vector store ({} documents, {} chars). Assistant is ready.",
+                    documents.size(), fullFaq.length());
 
         } catch (Exception e) {
             retrievalReady = false;
@@ -180,18 +191,31 @@ public class ChatService {
     }
 
     public String chatWithClient(String question, User client) {
+        // The eight static FAQ topics are answered in code: the local 3B model
+        // paraphrased the pricing floor and the 15-minute delay incorrectly.
+        // Specific orders and open-ended questions still go through the LLM.
+        String deterministic = FaqPolicyAnswerer.answer(question).orElse(null);
+        if (deterministic != null) {
+            return deterministic;
+        }
+
         if (!retrievalReady) {
             return UNAVAILABLE_MESSAGE;
         }
 
         String faqContext;
         try {
-            faqContext = vectorStore.similaritySearch(question).stream()
+            SearchRequest request = SearchRequest.query(question)
+                    .withTopK(20)
+                    .withSimilarityThresholdAll();
+            faqContext = vectorStore.similaritySearch(request).stream()
                     .map(Document::getContent)
                     .collect(Collectors.joining("\n"));
         } catch (Exception e) {
-            log.warn("Retrieval failed mid-request: {}", e.getMessage());
-            return UNAVAILABLE_MESSAGE;
+            // The complete FAQ is still in the prompt, so a transient retrieval
+            // miss should not take the assistant down.
+            log.warn("Retrieval failed mid-request; using the complete FAQ only: {}", e.getMessage());
+            faqContext = "";
         }
 
         // Live order state, so the assistant can answer about the caller's actual
@@ -211,53 +235,68 @@ public class ChatService {
             deliveriesContext = "No active orders.";
         }
 
+        String officialFaq = fullFaq.isBlank() ? faqContext : fullFaq;
         String systemMessage = new PromptTemplate("""
                 You are the virtual assistant of SwiftDeliver, a last-mile delivery company.
                 Your job is to help the customer politely, concisely and professionally in English.
 
-                Here is the official documentation (FAQ) you may draw on:
+                Complete official FAQ:
                 {faq}
 
-                Here are the customer's currently active orders:
+                FAQ passages retrieved for this question (may be empty):
+                {retrieved}
+
+                The customer's currently active orders:
                 {deliveries}
 
                 Rules:
                 1. Always answer in English.
-                2. When referring to an order, always use the exact ID shown above; never guess or invent one.
-                3. If the customer asks about a specific order, call the
-                   'deliveryDetailsFunction' tool with the exact ID from the list above
-                   and answer from what it returns. The tool also carries live
-                   telemetry when the courier is broadcasting (speed in m/s,
-                   metres to the drop-off, position age in seconds): use it to
-                   answer "where is my courier" and "how fast" questions with
-                   numbers. If the telemetry fields are null, say the position
-                   is not fresh instead of inventing one.
-                4. Cancelling takes TWO tool calls, always in this order, with an
-                   explicit "yes" from the customer in between: first call
-                   'proposeCancellationFunction' with the ID of one of THEIR OWN
-                   PENDING orders, then tell the customer exactly which order is
-                   about to be cancelled and ask them to confirm it. A bare
-                   confirmation afterwards ("oui", "yes", "je confirme", "vas-y",
-                   "d'accord") IS the trigger: call 'confirmCancellationFunction'
-                   with no arguments at once — it confirms their pending
-                   proposal. (If you state an ID, it must be the SAME id.)
-                   Never call confirm without a prior propose in this
-                   conversation, never confirm a different id than the one
-                   proposed, and never cancel on a status question or an
-                   ambiguous "it" — ask which order first. Do not explain the
-                   two steps and do not ask twice: the customer already said
-                   yes. The tools refuse anything else - do not retry with a
-                   different ID.
-                5. 'deliveryDetailsFunction', 'proposeCancellationFunction' and
-                   'confirmCancellationFunction' are the ONLY
-                   functions that exist. Never invent another function name, never
-                   output JSON or a function call as text, and never narrate what you
-                   are doing ("I will call...", "Since the question...") - just give
-                   the final short answer.
-                6. If you cannot answer from the documentation, the order list, or a
-                   tool result, say so politely.
-                7. Keep answers short. This is a customer support chat, not a document.
-                """).render(Map.of("faq", faqContext, "deliveries", deliveriesContext));
+                2. General policy questions (delay/refund, cold chain, damaged items,
+                   payment, coverage, pricing, cancellation policy) must be answered
+                   directly from the complete FAQ. Do NOT ask for an order ID and do
+                   NOT call a tool for a general policy question. A generic "my parcel
+                   is late" or "my item is damaged" is a policy question, not a
+                   specific order.
+                3. Only use the order list or a tool when the customer explicitly asks
+                   about a specific order (status/details with an ID, or asks to cancel
+                   a specific pending order). Use the exact ID from the list; never
+                   guess, invent, or claim the customer provided an ID.
+                4. Delay policy is literal: more than 10 minutes late qualifies for the
+                   10% automatic refund; more than 45 minutes qualifies for a full
+                   refund. 15 minutes is more than 10 minutes and qualifies for 10%,
+                   not a full refund.
+                5. Pricing: quote the FAQ formula exactly: max(15 MAD,
+                   ceil(5 x road distance in km)); 15 MAD is a floor, not a base added
+                   on top; a 4 km trip costs 20 MAD. The real quote is computed by the
+                   server, not by you; do not invent a price for a specific route.
+                6. General cancellation policy: pending orders can be cancelled free of
+                   charge; once a courier is assigned and the parcel is in transit,
+                   cancellation is no longer possible. Do not propose or confirm a
+                   cancellation for a policy question.
+                7. For a specific order status question, call 'deliveryDetailsFunction'
+                   with the exact ID from the list. The tool carries live telemetry
+                   (speed, metres to drop-off, position age): use it for "where is my
+                   courier" and "how fast" questions; if telemetry is null, say the
+                   position is not fresh instead of inventing one.
+                8. For a specific cancellation, follow the two-step flow: first call
+                   'proposeCancellationFunction' with the ID of one of THEIR OWN PENDING
+                   orders, tell them exactly which order is about to be cancelled and
+                   ask for confirmation; only after an explicit "yes" call
+                   'confirmCancellationFunction' with no arguments. Never confirm
+                   without a prior propose, never confirm a different ID, and never
+                   cancel on a status or policy question. Do not explain the two steps.
+                9. 'deliveryDetailsFunction', 'proposeCancellationFunction' and
+                   'confirmCancellationFunction' are the ONLY functions. Never invent
+                   another function, never output JSON or a function call as text, and
+                   never narrate tool use - just give the final short answer.
+                10. If the answer is not in the FAQ, the order list, or a tool result,
+                    say politely that you do not know. Never invent an order ID, phone
+                    number, price or policy.
+                11. When you use a FAQ item, name the policy briefly (for example
+                    "Delay policy: ...").
+                12. Keep answers short. This is a customer support chat, not a document.
+                """).render(Map.of("faq", officialFaq, "retrieved", faqContext,
+                "deliveries", deliveriesContext));
 
         try {
             return chatClient.prompt()

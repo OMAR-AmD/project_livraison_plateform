@@ -1,0 +1,61 @@
+{
+ "note": "Cluster bootstrap by run on the noisy holdout. Same data seed and shipped artifact as evaluate_noisy.py; synthetic labels, pipeline validation, not field performance.",
+ "data_seed": 20261004,
+ "bootstrap_seed": 20261118,
+ "resamples": 2000,
+ "shipped_threshold": 0.8199999999999998,
+ "shipped_trees": 60,
+ "point": {
+  "broadcast": {
+   "precision": 0.6361031518624641,
+   "recall": 0.4426719840478564,
+   "f1": 0.5220458553791887
+  },
+  "run_any_flag": {
+   "fraud_alerted": 130,
+   "fraud_total": 158,
+   "fraud_alert_rate": 0.8227848101265823,
+   "honest_untouched": 34,
+   "honest_total": 60,
+   "honest_untouched_rate": 0.5666666666666667
+  }
+ },
+ "ci95": {
+  "broadcast": {
+   "precision": [
+    0.5815963896443709,
+    0.6889788592602395
+   ],
+   "recall": [
+    0.3730635339130954,
+    0.5171600621600622
+   ],
+   "f1": [
+    0.4608607857011819,
+    0.5797494123014664
+   ]
+  },
+  "run_any_flag": {
+   "fraud_alert_rate": [
+    0.7616194673668417,
+    0.8823529411764706
+   ],
+   "honest_untouched_rate": [
+    0.43859649122807015,
+    0.6923076923076923
+   ]
+  },
+  "resamples": 2000,
+  "seed": 20261118
+ },
+ "reference_broadcast": {
+  "tp": 444,
+  "fn": 559,
+  "fp": 254,
+  "tn": 22833,
+  "precision": 0.6361031518624641,
+  "recall": 0.4426719840478564,
+  "f1": 0.5220458553791887
+ },
+ "run_any_flag_note": "ANY-FLAG baseline, not the shipped k=3/0.97 rule; see ml/audit_k3.py for that rule."
+}

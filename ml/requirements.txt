@@ -1,0 +1,9 @@
+# Offline ML environment for ml/ (tested with Python 3.11.9).
+# Direct imports in this folder: numpy and scikit-learn.
+# scipy, joblib and threadpoolctl are pinned because scikit-learn needs them
+# at runtime; pinning them keeps the numerical stack reproducible.
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+joblib==1.6.0
+threadpoolctl==3.7.0

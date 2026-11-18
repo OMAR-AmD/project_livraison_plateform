@@ -210,13 +210,18 @@ rule. The alert fires on a **run** (k=3 flagged fixes in a row, or one fix
 ≥ 0.97), so a single blip does not accuse anyone — the same rule drives the live
 alert and the badge.
 
+Those 0.78/0.896 figures are the **training holdout** and are optimistic: the
+0.82 threshold was selected on the same set, and the training set includes fraud
+rows from it. The defensible number is the noisy holdout at the fixed threshold:
+**0.636/0.443** (see `AI_AUDIT_RUNBOOK.md`).
+
 ---
 
 ## 6. Assistant (~1 min) — `client1@swift.com`
 
 Ask, in the chat widget:
 
-* *How is the delivery price calculated?* → 15 MAD base + 5 MAD/km
+* *How is the delivery price calculated?* → `max(15 MAD, ceil(5 × road distance in km))`; 15 MAD is a floor, not a base added on top; a 4 km trip costs **20 MAD**. The price is computed by `PricingService`, not the LLM.
 * *Can I pay cash on delivery?* → no
 * *What is the refund policy if my delivery is late?* → 10 % over 10 min, full
   refund over 45 min
@@ -225,9 +230,15 @@ Ask, in the chat widget:
   fraud trail + live position — try it mid-drive, then stop the broadcasts
   and ask again to hear the honest "no fresh position" instead of invention.
 
-Measured with `llama3.1:8b`: first (cold) answer **21.6 s**, warm **7.1 s** in the timed rehearsal.
-Answers are retrieved from `faq.txt` via pgvector and generated on the RTX 4060 (100 % GPU). Zero cost.
-The default model is now `llama3.2:3b` (lighter, laptop-first); expect different timings — re-measure on your machine.
+The eight static FAQ topics are answered by a deterministic fast path
+(`FaqPolicyAnswerer`) before the LLM; the LLM/vector store/tools handle specific
+orders and open-ended questions. Regression: **15/15**.
+
+The 8 static FAQ answers are deterministic and immediate. For specific-order and
+open-ended questions, the local LLM was measured with `llama3.1:8b`: first
+(cold) answer **21.6 s**, warm **7.1 s** in the timed rehearsal. The default is
+now `llama3.2:3b` (lighter, laptop-first); expect different timings — re-measure
+on your machine. Zero cost, no external API.
 
 ---
 
