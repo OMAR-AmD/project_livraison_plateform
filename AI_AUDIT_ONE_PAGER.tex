@@ -1,0 +1,205 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.55cm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{navy}{HTML}{1E3A5F}
+\definecolor{accent}{HTML}{C2410C}
+\definecolor{soft}{HTML}{F3F4F6}
+\definecolor{green}{HTML}{166534}
+\definecolor{red}{HTML}{991B1B}
+\definecolor{gray}{HTML}{6B7280}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray}SwiftDeliver — Fiche IA de soutenance — 19 novembre 2026 — page \thepage}
+\titleformat{\section}{\normalsize\bfseries\color{navy}}{}{0em}{}[\vspace{-2pt}{\color{navy}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=0.5pt,topsep=0.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=0.5pt,topsep=0.5pt,parsep=0pt}
+\newtcolorbox{keybox}[1]{colback=soft,colframe=navy,boxrule=0.6pt,arc=1.5pt,left=5pt,right=5pt,top=3pt,bottom=3pt,title=#1,fonttitle=\bfseries\small,coltitle=white,colbacktitle=navy}
+\newcommand{\good}[1]{\textcolor{green}{\textbf{#1}}}
+\newcommand{\bad}[1]{\textcolor{red}{\textbf{#1}}}
+\hypersetup{colorlinks=true,urlcolor=navy,linkcolor=navy}
+
+\begin{document}
+
+\begin{center}
+{\color{navy}\rule{\linewidth}{1.2pt}}\\[3pt]
+{\LARGE\bfseries\color{navy} SwiftDeliver}\\[1pt]
+{\Large\bfseries Fiche IA de soutenance}\\[2pt]
+{\small\color{gray} Prototype académique — aide à la décision — données synthétiques — 0 run terrain}\\[1pt]
+{\footnotesize\color{gray} 19 novembre 2026}
+\end{center}
+
+\begin{keybox}{En 30 secondes}
+Deux briques d'IA séparées :
+\begin{enumerate}
+  \item \textbf{Détecteur de fraude} : un Random Forest de 60 arbres note chaque \textbf{point GPS} ; une règle de tournée signale les trajets suspects à l'admin. Il \textbf{signale}, il ne condamne pas.
+  \item \textbf{Assistant client local} : FAQ, informations de commande, annulation. Les 8 sujets FAQ statiques sont répondus par du \textbf{code déterministe} ; le prix est calculé par \texttt{PricingService}, pas par le LLM.
+\end{enumerate}
+Tout est \textbf{local}, sans API LLM externe ; les données sont synthétiques et aucun run terrain n'a encore été réalisé.
+\end{keybox}
+
+\section{Détecteur de fraude}
+
+\textbf{Pipeline.} \textbf{point GPS} \(\rightarrow\) 8 features \(\rightarrow\) Random Forest \(\rightarrow\) score 0--1 \(\rightarrow\) seuil 0,82 \(\rightarrow\) règle de tournée \(\rightarrow\) revue admin.
+
+Un \textbf{point GPS} (ou \emph{fix}) est une position envoyée par le téléphone du coursier, environ toutes les 10 secondes. Le modèle ne voit pas la carte : il voit une suite de points, et chaque point est résumé en 8 nombres.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Feature} & \textbf{Sens simple}\\
+\midrule
+\texttt{speed\_mps} & vitesse entre deux points\\
+\texttt{accel\_mps2} & changement de vitesse\\
+\texttt{dist\_to\_target\_m} & distance restante jusqu'à la cible\\
+\texttt{progress\_ratio} & part du trajet déjà parcourue\\
+\texttt{heading\_change\_deg} & changement de direction\\
+\texttt{target\_bearing\_err} & écart entre la direction du coursier et la cible\\
+\texttt{stall\_seconds} & temps passé sans progresser\\
+\texttt{progress\_rate} & progression par seconde\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keybox}{La règle de tournée}
+Une tournée est signalée si \textbf{3 points GPS consécutifs} ont un score \(\geq 0{,}82\), \textbf{ou} si \textbf{un seul point} a un score \(\geq 0{,}97\). À 10 s d'intervalle, 3 points représentent environ 30 s ; la clause \(\geq 0{,}97\) rattrape les téléportations, qui ne produisent qu'un point aberrant.
+\end{keybox}
+
+\begin{minipage}[t]{0.49\linewidth}\raggedright
+\textcolor{green}{\textbf{Ce qu'il peut faire}}
+\begin{itemize}
+  \item Détecter téléportations, sprints et trajectoires \emph{drift-then-vanish} sur données simulées.
+  \item Afficher un badge \textbf{AI alert / AI ok}, une courbe de score et le seuil utilisé.
+  \item Fournir un endpoint admin de test : \texttt{POST /api/v1/admin/fraud/predict}.
+  \item Tourner dans le backend Java, modèle chargé une fois au démarrage.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\raggedright
+\textcolor{red}{\textbf{Ce qu'il ne peut pas faire}}
+\begin{itemize}
+  \item Confirmer automatiquement une fraude : \textbf{l'admin décide}.
+  \item Prouver une fraude réelle : données synthétiques, \textbf{0 run terrain}.
+  \item Détecter correctement le \textbf{loop} : 0,28 \% par point, 1/23 en tournée.
+  \item Remplacer la revue humaine : à 1 \% de prévalence, \textbf{9 alertes sur 10} sont des faux positifs.
+\end{itemize}
+\end{minipage}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule
+\textbf{Métrique} & \textbf{Valeur}\\
+\midrule
+Holdout bruité, seuil fixe : précision & \textbf{0,636} [0,582--0,689]\\
+Holdout bruité, seuil fixe : rappel & \textbf{0,443} [0,373--0,517]\\
+F1 & \textbf{0,522} [0,461--0,580]\\
+Règle livrée : fraudes détectées & \textbf{71/98 = 72,45 \%}\\
+Règle livrée : tournées honnêtes signalées & \textbf{29/400 = 7,25 \%}\\
+Taux de base à 1 \% de prévalence & précision \textbf{9,2 \%}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+{\footnotesize Détection par point sur le holdout bruité : téléport \textbf{100 \%}, sprint \textbf{79,5 \%}, drift \textbf{59,7 \%}, loop \textbf{0,28 \%}. Le 100 \% du téléport est \textbf{par point} ; en tournée, la règle livrée attrape \textbf{23/25 (92 \%)}.}
+
+\newpage
+\section{Assistant client}
+
+\textbf{Deux chemins.}
+\begin{itemize}
+  \item \textbf{Déterministe — 8 sujets FAQ} : retard/remboursement, chaîne du froid, colis endommagé, paiement, couverture, prix, annulation, téléphone. \texttt{FaqPolicyAnswerer} répond directement, sans LLM ; régression \good{15/15}.
+  \item \textbf{LLM/RAG — commandes spécifiques et questions ouvertes} : retrieval pgvector + Ollama local (\texttt{llama3.2:3b}), outils de détails et d'annulation. L'annulation suit deux étapes et vérifie la propriété et le statut \texttt{PENDING} côté serveur.
+\end{itemize}
+
+\begin{minipage}[t]{0.49\linewidth}\raggedright
+\textcolor{green}{\textbf{Ce qu'il peut faire}}
+\begin{itemize}
+  \item Répondre aux 8 sujets FAQ avec des réponses exactes.
+  \item Expliquer le prix : \texttt{max(15 MAD, ceil(5 $\times$ km))} ; 15 MAD est un plancher ; 4 km = 20 MAD.
+  \item Donner le statut/télémétrie d'une commande active si la position est fraîche.
+  \item Proposer puis confirmer l'annulation d'une commande \texttt{PENDING} du client.
+  \item Dire « I don't know » hors FAQ, sans inventer.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\raggedright
+\textcolor{red}{\textbf{Ce qu'il ne peut pas faire}}
+\begin{itemize}
+  \item Calculer un prix de course : le prix réel vient de \texttt{PricingService}.
+  \item Répondre de façon fiable à n'importe quelle question ouverte : le 3B local reste faillible hors FAQ.
+  \item Voir une commande sans commande active : ce soir, les 3 commandes de \texttt{client1} sont \texttt{DELIVERED}.
+  \item Prendre une décision de fraude : il n'a pas accès aux scores.
+\end{itemize}
+\end{minipage}
+
+{\footnotesize Tout est local : Ollama + \texttt{nomic-embed-text} + pgvector, sans API externe. Si Ollama tombe, les 8 sujets FAQ continuent de fonctionner ; les questions de commande spécifique deviennent indisponibles.}
+
+\section{Les chiffres à ne pas mélanger}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+\textbf{Ce qu'on mesure} & \textbf{Chiffre} & \textbf{Statut}\\
+\midrule
+Training holdout & 0,780 / 0,896 & \bad{optimiste} : seuil choisi sur le même jeu, fraudes du jeu dans l'entraînement\\
+Holdout bruité, seuil fixe & 0,636 / 0,443 & \good{le chiffre à défendre}\\
+Règle livrée k=3 OU \(\geq 0{,}97\) & 71/98, 29/400 & la règle réellement utilisée\\
+Diagnostic k=3 seul & 50/98, 7/400 & \bad{pas} la règle livrée\\
+Any-flag du rapport bruité & 130/158, 34/60 & baseline, \bad{pas} la règle livrée\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+{\footnotesize La parité Java\(\leftrightarrow\)Python à \textbf{2,2e-16} prouve que l'export est fidèle, \textbf{pas} que le modèle est bon. Les tests backend sont \textbf{204/204}.}
+
+\section{Démo live}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Étape} & \textbf{Commande / preuve}\\
+\midrule
+Santé & \texttt{GET /api/v1/health} \(\rightarrow\) \texttt{fraudModel=loaded}, 60 arbres\\
+Inférence directe & \texttt{POST /api/v1/admin/fraud/predict} : normal 0,0308 \(\rightarrow\) false ; sprint 0,9893 \(\rightarrow\) true ; parké 0,9142 \(\rightarrow\) true\\
+RAG & question prix \(\rightarrow\) \texttt{max(15 MAD, ceil(5 $\times$ km))} ; 4 km = 20 MAD\\
+Admin & badge AI alert/AI ok + courbe de score + seuil\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Limites à assumer}
+
+\begin{itemize}
+  \item Données synthétiques et \textbf{circularité} : les fraudes sont générées par notre simulateur ; le modèle apprend en partie notre définition de la fraude.
+  \item \textbf{0/150 runs terrain} : les chiffres sont une validation de pipeline, pas une performance terrain.
+  \item \textbf{Loop} à 0,28 \% par point ; \textbf{téléport} quasi trivial ; \textbf{seuil 0,82} optimiste ; 3B faillible hors FAQ.
+  \item \textbf{Revue humaine obligatoire} : aucune décision automatique sur une personne.
+\end{itemize}
+
+\begin{keybox}{Phrase pour le jury}
+« Notre IA est étroite et honnête. Le détecteur de fraude est un Random Forest de 60 arbres qui note des points GPS, applique une règle de tournée et laisse l'admin décider — il ne condamne jamais tout seul. L'assistant client est un RAG local : les huit politiques FAQ sont traitées en code pour éviter les erreurs du LLM, le LLM sert aux commandes spécifiques et aux questions ouvertes, et le prix reste calculé par le serveur. Le pipeline est testé — 204 tests, 15/15 RAG, parité 2,2e-16 — mais il n'est pas validé terrain : 0 run réel à ce jour. C'est une aide à la décision, pas une preuve automatique. »
+\end{keybox}
+
+{\footnotesize \bad{À ne pas dire :} « validé sur le terrain » ; « 95 \% de précision » ; « le système confirme la fraude » ; « le LLM calcule le prix » ; « les 0,780/0,896 sont une généralisation ».}
+
+\end{document}

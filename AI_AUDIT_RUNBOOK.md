@@ -333,6 +333,8 @@ Annoncer soi-même : synthétique, 0 terrain, loop faible, seuil 0,82 optimiste,
 | `scripts/rag_regression.py` | régression live 15 questions |
 | `scripts/rag_regression_report.json` | 15/15, réponses enregistrées |
 | `AI_AUDIT_EVIDENCE.md` | sorties réelles de ce soir, fallback si le live casse |
+| `AI_AUDIT_ONE_PAGER.pdf` | fiche de soutenance **2 pages A4** (version imprimable) |
+| `AI_AUDIT_ONE_PAGER.md` / `.tex` | sources Markdown et LaTeX de la fiche |
 
 ---
 
