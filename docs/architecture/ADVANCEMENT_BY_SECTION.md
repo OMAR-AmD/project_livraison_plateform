@@ -12,11 +12,11 @@ Each section below shows:
 - **Framing document** — what the submitted document states or commits to.
 - **Advancement** — what has been delivered, with evidence.
 - **NEW** marks work completed *after* the framing document (the 2026-10-13 batch,
-  commits `f29167c`, `dc1de83`, `479b4b6`, `59a9155`, the 2026-10-14 throttle
-  hardening `0c6620d`, and the seal-chain batch `563eaee`, `c67303e`,
-  `2b91ac4`, `afdc3c5`).
+  commits `b1972e9`, `0b3bbe2`, `b9dbdcb`, `158340a`, the 2026-10-14 throttle
+  hardening `98cd00a`, and the seal-chain batch `1fe2b75`, `1e55266`,
+  `3ea1a9f`, `a7ab3df`).
 
-Repository: branch `main`, code baseline `e03f277`, in sync with `origin/main`.
+Repository: branch `main`, code baseline `4a8204e`, in sync with `origin/main`.
 Backend tests: **183 / 183 green**. Playwright verifiers + 15-check rehearsal: green.
 
 ---
@@ -326,15 +326,15 @@ hardening followed on 2026-10-14 (`0c6620d`), then the seal-chain batch
 
 | Commit | Advancement |
 | :--- | :--- |
-| `f29167c` | Handover-code throttle — in-memory attempt caps, ahead of the roadmap (the shared-store counters, lockout log and mutation pass were still open then; delivered in `0c6620d`, §8); `RunRule` ships the k=3 rule into the badge (§6); `ARRIVED` counts as in-progress in stats (§10). |
-| `dc1de83` | Playwright coverage for the run rule and `ARRIVED`. |
-| `479b4b6` | Fraud verifiers made robust to an interrupted probe run. |
-| `59a9155` | `PROJECT_OVERVIEW.md` added. |
-| `0c6620d` | Throttle hardening (§8): counters moved to shared Redis (atomic INCR+EXPIRE), fail-closed on store outage, lockout audit log, and a PIT mutation pass — **53/54 mutants killed**, plus a real-Redis integration test. |
-| `563eaee` | Seal chaining (§8): v2 seals committing to their predecessor, `verifyChain` + `GET /proof-chain`, startup backfill, 15 chain tests. |
-| `c67303e` | Chain hardening: locked head row (concurrent seals line up), monotonic sequence, signed tombstones for sealed deletes, terminal seals. |
-| `2b91ac4` | Mutation-driven chain tests + `frontend/verify_chain.js` (live 13/13 exit proof); proof-service PIT **92/92**. |
-| `afdc3c5` | Backfill head-save assertion (one-line mutation kill). |
+| `b1972e9` | Handover-code throttle — in-memory attempt caps, ahead of the roadmap (the shared-store counters, lockout log and mutation pass were still open then; delivered in `98cd00a`, §8); `RunRule` ships the k=3 rule into the badge (§6); `ARRIVED` counts as in-progress in stats (§10). |
+| `0b3bbe2` | Playwright coverage for the run rule and `ARRIVED`. |
+| `b9dbdcb` | Fraud verifiers made robust to an interrupted probe run. |
+| `158340a` | `PROJECT_OVERVIEW.md` added. |
+| `98cd00a` | Throttle hardening (§8): counters moved to shared Redis (atomic INCR+EXPIRE), fail-closed on store outage, lockout audit log, and a PIT mutation pass — **53/54 mutants killed**, plus a real-Redis integration test. |
+| `1fe2b75` | Seal chaining (§8): v2 seals committing to their predecessor, `verifyChain` + `GET /proof-chain`, startup backfill, 15 chain tests. |
+| `1e55266` | Chain hardening: locked head row (concurrent seals line up), monotonic sequence, signed tombstones for sealed deletes, terminal seals. |
+| `3ea1a9f` | Mutation-driven chain tests + `frontend/verify_chain.js` (live 13/13 exit proof); proof-service PIT **92/92**. |
+| `a7ab3df` | Backfill head-save assertion (one-line mutation kill). |
 
 **The headline correction:** the framing document's §6 stated the k=3 run rule was
 *shipped*, but at that time the badge fired on a single flagged fix and
