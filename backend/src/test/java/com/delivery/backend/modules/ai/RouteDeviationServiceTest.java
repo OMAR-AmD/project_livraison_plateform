@@ -11,14 +11,18 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RouteDeviationServiceTest {
 
     private RouteBreadcrumbStore breadcrumbs;
     private OsrmRouteClient osrm;
+    private RouteDeviationSnapshotRepository snapshots;
     private RouteDeviationService service;
     private UUID deliveryId;
 
@@ -32,7 +36,8 @@ class RouteDeviationServiceTest {
     void setUp() {
         breadcrumbs = mock(RouteBreadcrumbStore.class);
         osrm = mock(OsrmRouteClient.class);
-        service = new RouteDeviationService(breadcrumbs, osrm);
+        snapshots = mock(RouteDeviationSnapshotRepository.class);
+        service = new RouteDeviationService(breadcrumbs, osrm, snapshots);
         deliveryId = UUID.randomUUID();
     }
 
@@ -165,5 +170,65 @@ class RouteDeviationServiceTest {
         DeliveryIntegrityService.Signal signal = service.evaluate(delivery);
 
         assertEquals(DeliveryIntegrityService.SignalState.UNAVAILABLE, signal.state());
+    }
+
+    @Test
+    @DisplayName("a stored snapshot wins over the live trail, which has expired")
+    void snapshotWinsAfterBreadcrumbsExpire() {
+        Delivery delivery = delivery(LAT, LNG0, LAT, LNG1);
+        RouteDeviationSnapshot saved = new RouteDeviationSnapshot();
+        saved.setDeliveryId(delivery.getId());
+        saved.setState("RAISED");
+        saved.setDetail("Path 2700 m over 40 fixes vs OSRM route 928 m.");
+        saved.setPathM(2700.0);
+        saved.setRouteM(928.0);
+        saved.setMaxDeviationM(1500.0);
+        saved.setDetourRatio(2.91);
+        saved.setFixCount(40);
+        when(snapshots.findByDeliveryId(delivery.getId())).thenReturn(Optional.of(saved));
+        // Even with the breadcrumb trail gone, the signal survives.
+        when(breadcrumbs.path(delivery.getId())).thenReturn(List.of());
+
+        DeliveryIntegrityService.Signal signal = service.signalFor(delivery);
+
+        assertEquals(DeliveryIntegrityService.SignalState.RAISED, signal.state());
+        assertTrue(signal.detail().startsWith("Recorded at completion: "));
+        assertTrue(signal.detail().contains("2700 m over 40 fixes"));
+    }
+
+    @Test
+    @DisplayName("completion stores the measured numbers for later")
+    void snapshotStoresMeasuredNumbers() {
+        Delivery delivery = delivery(LAT, LNG0, LAT, LNG1);
+        when(breadcrumbs.path(delivery.getId())).thenReturn(path(
+                LAT, LNG0, LAT, -7.5967, LAT, -7.5933, LAT, LNG1));
+        when(osrm.fetchRoute(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                .thenReturn(Optional.of(route(straightRoute())));
+        when(snapshots.findByDeliveryId(delivery.getId())).thenReturn(Optional.empty());
+        when(snapshots.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.snapshot(delivery);
+
+        org.mockito.ArgumentCaptor<RouteDeviationSnapshot> saved =
+                org.mockito.ArgumentCaptor.forClass(RouteDeviationSnapshot.class);
+        verify(snapshots).save(saved.capture());
+        assertEquals(delivery.getId(), saved.getValue().getDeliveryId());
+        assertEquals("CLEAR", saved.getValue().getState());
+        assertTrue(saved.getValue().getPathM() > 0);
+        assertTrue(saved.getValue().getRouteM() > 0);
+        assertEquals(4, saved.getValue().getFixCount());
+        assertTrue(saved.getValue().getDetail().contains("detour ratio"));
+    }
+
+    @Test
+    @DisplayName("a completion with no comparable data stores nothing")
+    void snapshotStoresNothingWhenUnavailable() {
+        Delivery delivery = delivery(LAT, LNG0, null, null);
+        when(breadcrumbs.path(delivery.getId())).thenReturn(path(
+                LAT, LNG0, LAT, -7.5967, LAT, -7.5933, LAT, LNG1));
+
+        service.snapshot(delivery);
+
+        verify(snapshots, never()).save(any());
     }
 }

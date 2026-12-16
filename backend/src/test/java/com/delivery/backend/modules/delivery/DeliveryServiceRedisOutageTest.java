@@ -62,6 +62,7 @@ class DeliveryServiceRedisOutageTest {
                 mock(HandoverCodeRateLimiter.class),
                 mock(SealChainHeadRepository.class),
                 mock(SealTombstoneRepository.class),
+                null,
                 null);
     }
 

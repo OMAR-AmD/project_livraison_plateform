@@ -27,7 +27,7 @@ health.
 | Code | Source on the delivery | Raised when |
 |---|---|---|
 | `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` consecutive flagged fixes OR one fix ≥ 0.97) |
-| `ROUTE_DEVIATION` | Redis breadcrumb trail (`trajet:path:*`) vs OSRM route from pickup to dropoff | furthest fix > 400 m from the route, or recorded path > 1.8× the OSRM distance |
+| `ROUTE_DEVIATION` | Redis breadcrumb trail (`trajet:path:*`) vs OSRM route from pickup to dropoff, with a durable `route_deviation_snapshots` row written at completion | furthest fix > 400 m from the route, or recorded path > 1.8× the OSRM distance |
 | `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed more than 500 m from the dropoff (`DeliveryProofService.MAX_DELIVERY_DISTANCE_M`); only possible with a verified handover code |
 | `HANDOVER_CODE` | `codeVerified` on the seal | clear when a code was verified; neutral when the proximity rule sealed it; unavailable when unsealed |
 | `PROOF_SEAL` | HMAC re-derivation via `DeliveryService.getProof` | marked `DELIVERED` with no sealed proof, or the seal no longer matches its fields |
@@ -49,7 +49,10 @@ It is `RAISED` above 400 m off-route or a 1.8× detour (wide tolerances, so a
 legitimate parallel street is not flagged), `CLEAR` within both bounds,
 `NEUTRAL` under 200 m of movement, and `UNAVAILABLE` when there is no breadcrumb
 trail (never driven or expired after 6 h), no dropoff coordinate, or OSRM is
-unreachable.
+unreachable. **At completion the measured numbers are stored in
+`route_deviation_snapshots`**, so the signal keeps reading `RAISED`/`CLEAR`
+after the 6 h Redis breadcrumbs expire. Without a snapshot, or for a delivery
+that never broadcast, the signal reads `UNAVAILABLE` rather than guessing.
 
 ## Endpoint
 

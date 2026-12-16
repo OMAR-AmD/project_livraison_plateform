@@ -98,6 +98,7 @@ class SealChainWiringTest {
                         Clock.fixed(Instant.parse("2026-10-13T10:00:00Z"), ZoneOffset.UTC)),
                 headRepository,
                 tombRepository,
+                null,
                 null);
     }
 
@@ -418,7 +419,7 @@ class SealChainWiringTest {
                 mock(SimpMessagingTemplate.class), new ObjectMapper(),
                 mock(RouteOptimizationService.class), mock(PricingService.class),
                 mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proof,
-                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null);
+                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null, null);
 
         Delivery delivery = inTransitOrder();
         when(headRepository.lockHead()).thenReturn(Optional.of(head(null, 0)));
@@ -550,7 +551,7 @@ class SealChainWiringTest {
                 mock(SimpMessagingTemplate.class), new ObjectMapper(),
                 mock(RouteOptimizationService.class), mock(PricingService.class),
                 mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proofService,
-                limiter, headRepository, tombRepository, null);
+                limiter, headRepository, tombRepository, null, null);
 
         Delivery delivery = inTransitOrder();
         String code = proofService.handoverCode(delivery.getId());

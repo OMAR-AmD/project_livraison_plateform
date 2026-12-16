@@ -39,7 +39,7 @@ class DeliveryIntegrityServiceTest {
         routeDeviation = mock(RouteDeviationService.class);
         // Default: no breadcrumb trail, so route deviation is unavailable and the
         // existing assertions about the other six signals stay intact.
-        when(routeDeviation.evaluate(any(Delivery.class))).thenReturn(
+        when(routeDeviation.signalFor(any(Delivery.class))).thenReturn(
                 new DeliveryIntegrityService.Signal("ROUTE_DEVIATION", "Route deviation",
                         DeliveryIntegrityService.SignalState.UNAVAILABLE, "stub"));
         service = new DeliveryIntegrityService(deliveries, deliveryService, trailStore, reviews, routeDeviation);
@@ -274,7 +274,7 @@ class DeliveryIntegrityServiceTest {
         delivery.setStatus(DeliveryStatus.PENDING);
         when(deliveries.findById(deliveryId)).thenReturn(Optional.of(delivery));
         when(trailStore.trail(deliveryId)).thenReturn(null);
-        when(routeDeviation.evaluate(delivery)).thenReturn(new DeliveryIntegrityService.Signal(
+        when(routeDeviation.signalFor(delivery)).thenReturn(new DeliveryIntegrityService.Signal(
                 "ROUTE_DEVIATION", "Route deviation",
                 DeliveryIntegrityService.SignalState.RAISED, "furthest fix 950 m from the route"));
 

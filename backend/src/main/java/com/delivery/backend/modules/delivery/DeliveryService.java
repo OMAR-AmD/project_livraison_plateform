@@ -10,6 +10,7 @@ import com.delivery.backend.modules.notification.NotificationService;
 import com.delivery.backend.modules.ai.TrajectoryFraudService;
 import com.delivery.backend.modules.ai.FraudTrailStore;
 import com.delivery.backend.modules.ai.RouteBreadcrumbStore;
+import com.delivery.backend.modules.ai.RouteDeviationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,12 +53,13 @@ public class DeliveryService {
     private final TrajectoryFraudService trajectoryFraudService;
     private final FraudTrailStore fraudTrailStore;
     private final RouteBreadcrumbStore routeBreadcrumbStore;
+    private final RouteDeviationService routeDeviationService;
     private final DeliveryProofService proofService;
     private final HandoverCodeRateLimiter handoverCodeRateLimiter;
     private final SealChainHeadRepository sealChainHeadRepository;
     private final SealTombstoneRepository sealTombstoneRepository;
 
-    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository, RouteBreadcrumbStore routeBreadcrumbStore) {
+    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository, RouteBreadcrumbStore routeBreadcrumbStore, RouteDeviationService routeDeviationService) {
         this.deliveryRepository = deliveryRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
@@ -69,6 +71,7 @@ public class DeliveryService {
         this.trajectoryFraudService = trajectoryFraudService;
         this.fraudTrailStore = fraudTrailStore;
         this.routeBreadcrumbStore = routeBreadcrumbStore;
+        this.routeDeviationService = routeDeviationService;
         this.proofService = proofService;
         this.handoverCodeRateLimiter = handoverCodeRateLimiter;
         this.sealChainHeadRepository = sealChainHeadRepository;
@@ -800,6 +803,10 @@ public class DeliveryService {
         delivery.setStatus(newStatus);
         delivery = deliveryRepository.save(delivery);
 
+        if (newStatus == DeliveryStatus.DELIVERED && routeDeviationService != null) {
+            routeDeviationService.snapshot(delivery);
+        }
+
         notificationService.createNotification(delivery.getClient(),
             "An administrator changed the status of your delivery '"
                 + delivery.getDescription() + "' to " + newStatus);
@@ -914,6 +921,12 @@ public class DeliveryService {
         log.info("Delivery {} sealed: proof {} at {} m from destination.",
                 delivery.getId(), seal.hash().substring(0, 12),
                 distanceM == null ? -1 : Math.round(distanceM));
+
+        // Persist the route-deviation numbers before the Redis breadcrumbs can
+        // expire (6 h), best-effort: a missing snapshot must never fail a seal.
+        if (routeDeviationService != null) {
+            routeDeviationService.snapshot(delivery);
+        }
     }
 
     public List<DeliveryResponse> getDeliveriesForClient(User client) {

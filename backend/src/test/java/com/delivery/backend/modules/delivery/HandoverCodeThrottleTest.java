@@ -89,6 +89,7 @@ class HandoverCodeThrottleTest {
                 limiter,
                 mock(SealChainHeadRepository.class),
                 mock(SealTombstoneRepository.class),
+                null,
                 null);
     }
 

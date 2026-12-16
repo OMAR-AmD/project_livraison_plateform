@@ -67,7 +67,7 @@ public class DeliveryIntegrityService {
 
         List<Signal> signals = new ArrayList<>();
         signals.add(trajectorySignal(deliveryId));
-        signals.add(routeDeviation.evaluate(delivery));
+        signals.add(routeDeviation.signalFor(delivery));
         signals.add(completionDistanceSignal(delivery));
         signals.add(handoverSignal(delivery));
         signals.add(proofSealSignal(delivery));
