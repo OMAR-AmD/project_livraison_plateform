@@ -11,6 +11,17 @@ import ScanHandoverModal from '@/components/ScanHandoverModal';
 import EmptyState, { EmptyIcons } from '@/components/EmptyState';
 import { defaultToSimulation, detectGpsEnvironment } from '@/lib/gpsMode';
 
+/** Haversine distance in metres between two {lat, lng} points. */
+function metresBetween(a, b) {
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
 export default function CourierView() {
   const [deliveries, setDeliveries] = useState([]);
   const [stats, setStats] = useState(null);
@@ -24,6 +35,12 @@ export default function CourierView() {
   const simIntervalRef = useRef(null);
   const [simPath, setSimPath] = useState(null);
   const simIndexRef = useRef(0);
+  // Distance-based simulation state: cumulative metres along the path and the
+  // courier's current position along it. Advancing by metres (not by point
+  // count) keeps the implied speed honest no matter how dense the OSRM
+  // polyline is.
+  const simCumRef = useRef([]);
+  const simDistRef = useRef(0);
   const [currentCoords, setCurrentCoords] = useState({ lat: 33.5731, lng: -7.5898 });
   const [isRouteModalOpen, setIsRouteModalOpen] = useState(false);
   // Held while we broadcast real GPS so the phone screen does not sleep and
@@ -79,6 +96,14 @@ export default function CourierView() {
           if (osrmData.routes && osrmData.routes.length > 0) {
             const path = osrmData.routes[0].geometry.coordinates.map(c => ({ lat: c[1], lng: c[0] }));
             setSimPath(path);
+            // Cumulative metres along the polyline, so the tick below can
+            // advance the courier by a realistic distance per second.
+            const cum = [0];
+            for (let i = 1; i < path.length; i++) {
+              cum.push(cum[i - 1] + metresBetween(path[i - 1], path[i]));
+            }
+            simCumRef.current = cum;
+            simDistRef.current = 0;
             simIndexRef.current = 0;
             addToast('Simulation path generated!', 'success');
           }
@@ -121,11 +146,14 @@ export default function CourierView() {
         if (simPath && simPath.length > 0 && simIntervalRef.current === null) {
           simIntervalRef.current = setInterval(() => {
             setCurrentCoords(prev => {
-              if (simIndexRef.current >= simPath.length) {
+              const cum = simCumRef.current;
+              const totalM = cum.length > 0 ? cum[cum.length - 1] : 0;
+
+              if (simDistRef.current >= totalM) {
                 clearInterval(simIntervalRef.current);
                 simIntervalRef.current = null;
                 addToast('Simulation reached destination!', 'success');
-                
+
                 // Auto-complete deliveries (IN_TRANSIT only — ARRIVED waits
                 // for the human or the handover code, never the simulator).
                 deliveries
@@ -135,28 +163,38 @@ export default function CourierView() {
                   });
                 return prev;
               }
-              
-              const nextPoint = simPath[simIndexRef.current];
-              
-              // Dynamic Traffic Simulation
+
+              // Move by distance, not by point count. The trajectory model
+              // derives speed from the REAL time between fixes, so a fix
+              // every second must cover what a courier covers in a second.
+              // The earlier version jumped 3 polyline points per 1 s tick,
+              // which read as 50-200 m/s (180-720 km/h) and flagged honest
+              // demo runs at 99%: the model was right, the input was wrong.
               const hour = new Date().getHours();
               const isRushHour = (hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19);
-              const speedStep = isRushHour ? 1 : 3; // Slow down (1 point) in rush hour, faster (3 points) otherwise
-              
-              simIndexRef.current += speedStep;
-              
-              // Ensure we don't skip the last point
-              if (simIndexRef.current > simPath.length) {
-                simIndexRef.current = simPath.length;
+              const speedMps = isRushHour ? 3.5 : 8.0;
+              // ±10% jitter so the speed is not perfectly constant, the way
+              // real traffic and the training data are not.
+              simDistRef.current += speedMps * (0.9 + Math.random() * 0.2);
+
+              // Scan forward to the polyline point covering that distance.
+              // The cursor is monotonic, so this is O(1) per tick.
+              let i = simIndexRef.current;
+              while (i < cum.length - 1 && cum[i] < simDistRef.current) {
+                i++;
               }
+              simIndexRef.current = i;
+              const nextPoint = simPath[i];
+
               onTourDeliveries.forEach(d => {
                 courierSendLocation(d.id, nextPoint.lat, nextPoint.lng, 'SIMULATED')
                   .catch(err => console.warn('Mock Location broadcast failed:', err));
               });
-              
+
               return nextPoint;
             });
-          }, 1000); // 1 second ticks
+          }, 1000); // 1 second ticks: frequent enough for a live map, honest
+                    // because each fix only advances ~4-9 m of real road.
         }
       } else {
         // --- REAL GPS MODE ---

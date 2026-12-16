@@ -1,0 +1,121 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{titlesec}
+
+\definecolor{swiftblue}{HTML}{1F4E79}
+\titleformat{\section}{\large\bfseries\color{swiftblue}}{}{0pt}{}[\titlerule]
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{swiftblue} SwiftDeliver}\\[2pt]
+{\large Cadrage et infrastructure technique}\\[4pt]
+{\small Table de correspondance : sections du cadrage, description, et rôle de chaque brique}\\[2pt]
+{\small Version du 16 décembre 2026 --- branche \texttt{main}}
+\end{center}
+
+\vspace{4pt}
+
+\section{Sections de cadrage}
+
+\begin{longtable}{L{3.1cm} L{13.2cm}}
+\toprule
+\textbf{Section} & \textbf{Description} \\
+\midrule
+\endhead
+
+Sujet &
+Plateforme de livraison urbaine (Casablanca) reliant trois rôles autour d'une même commande : le client réserve et paie, le livreur conduit la tournée et scelle la remise, l'administrateur dispatche, suit la flotte et révise les cas suspects. Chaque livraison laisse une preuve cryptographique ; l'IA note les trajectoires, l'humain décide. \\
+
+Cible / Public &
+Trois utilisateurs : le client particulier (veut un prix fiable, un suivi en direct, un recours en cas de litige), le livreur (veut une tournée optimisée et une remise prouvée par code), l'administrateur (veut un dispatch automatique et des alertes exploitables). Cadre académique : validation technique IA/ML et sécurité, donnée d'entraînement synthétique assumée. \\
+
+Problématique &
+Quatre besoins clients identifiés dans le cadrage, chacun mappé à une réponse mesurable : (1) le dispatch manuel coûteux -- résolu par le solveur OR-Tools au moment du paiement ; (2) les litiges « colis livré ? » invérifiables -- résolus par une preuve de livraison scellée HMAC et chaînée ; (3) les trajectoires GPS invraisemblables non détectées -- résolues par un modèle notant chaque fix et une règle de tournée ; (4) la charge du support FAQ -- résolue par un assistant RAG local. \\
+
+Solution / Vision &
+Une plateforme complète, conteneurisée, où l'innovation (S5) est un modèle d'intégrité de trajectoire entraîné hors-ligne et évalué \emph{dans} le produit : Random Forest de 120 arbres sur 8 features de mouvement, seuil 0,775, règle k=3 OU score supérieur ou égal à 0,97. Chaque alerte est présentée avec des signaux indépendants (déviation d'itinéraire vs OSRM, distance de complétion, code de remise, sceau, note client, historique du livreur) et une boucle de revue admin dont les décisions sont stockées comme labels. \\
+
+\bottomrule
+\end{longtable}
+
+\section{Infrastructure, brique par brique}
+
+\begin{longtable}{L{3.0cm} L{6.4cm} L{6.5cm}}
+\toprule
+\textbf{Section} & \textbf{Description} & \textbf{Pourquoi ce choix} \\
+\midrule
+\endhead
+
+Frontend --- Next.js 14 (React) &
+Trois tableaux de bord par rôle (client, livreur, admin), carte live Leaflet, pages statiques pré-rendues (login, register, offline), PWA. Le serveur Next.js fait office de proxy : le navigateur n'appelle que \texttt{/api/v1/...} sur sa propre origine. &
+Le routeur EST l'arborescence des dossiers (lisible d'un coup d'oeil) ; le proxy intégré remplace un conteneur nginx et rend les problèmes CORS structurellement impossibles ; le rendu serveur est contrôlé par composant (carte en \texttt{ssr:false}). \\
+
+Backend --- Spring Boot 3 / Java 17 &
+Monolithe \emph{modulaire} : modules auth, delivery, ai, field, notification. Un seul JAR, une seule transaction, 240 tests unitaires. La logique pure (scoring, scellage, règle) est sans dépendance framework. &
+Un seul processus à déployer et démontrer ; l'IA est scorée en mémoire dans la JVM à chaque fix GPS (pas d'appel réseau par position) ; le scellage exige une frontière transactionnelle unique. Les coutures des modules dessineraient le découpage en services si la charge le justifiait. \\
+
+PostgreSQL 15 + pgvector &
+Mémoire permanente : utilisateurs, commandes, chaîne de sceaux (hash, séquence, tombstones), avis de revue, snapshots d'itinéraire, corpus FAQ vectorisé. &
+ACID pour la chaîne de preuves (le double scellage simultané ne peut pas la forker) ; pgvector transforme la base existante en vector store --- une base au lieu de deux, une sauvegarde pour tout. \\
+
+Redis 7 &
+Mémoire chaude à TTL assumé : position live (30 s), courbe de scores et breadcrumbs GPS (6 h, 120 fixes), compteurs de codes de remise erronés (15 min). &
+Écrire la position en base toutes les 10 s serait du bruit ; les TTL sont une fonctionnalité (le tableau de bord ne montre jamais la veille). Les compteurs sont partagés, atomiques, et \emph{fail-closed} : Redis down, la tentative de code est refusée. \\
+
+Temps réel --- WebSocket + SSE &
+WebSocket (STOMP) pousse les positions vers les cartes en direct ; SSE pousse les notifications sur une réponse HTTP longue durée. &
+Deux tuyaux adaptés à leur usage : flux fréquent et poussé pour la carte, flux serveur-vers-client simple et auto-reconnecté pour les notifications. \\
+
+OSRM (routage local) &
+Moteur de routage sur un extrait de carte Casablanca : distance et durée \emph{routières} pour le prix, matrice de temps pour le dispatch, polylignes d'itinéraire attendu pour la déviation. &
+Gratuit, sans clé, hors-ligne, déterministe ; non requis au démarrage : sans OSRM le prix bascule sur le routeur public et le dispatch devient manuel (dégradation documentée, pas une panne silencieuse). \\
+
+OR-Tools (dispatch) &
+Solveur de VRP : au moment du paiement, assigne la commande au livreur dont la tournée reste la moins coûteuse et ordonne les arrêts, avec un plafond de 45 min par arrêt. &
+Mesuré, pas supposé : le benchmark (des centaines de scénarios) montre un écart moyen de 444 s par tournée contre le « livreur le plus proche », p-value binomiale à l'appui. \\
+
+Modèle d'intégrité de trajectoire &
+Random Forest (120 arbres, seuil 0,775) sur 8 features de mouvement (vitesse, accélération, distance à la cible, progression, cap, erreur de relèvement, temps sans progrès, taux de progression). Entraîné hors-ligne en Python sur des routes OSRM, exporté en JSON, évalué dans la JVM ; parité Java/Python 2,2e-16. &
+Les baselines ont été construits et rejetés sur mesure (l'Isolation Forest ne battait pas une règle de vitesse). Le holdout bruité : précision 0,647, rappel 0,530, F1 0,583 --- validation de pipeline, données synthétiques assumées. \\
+
+Signaux indépendants + boucle de revue &
+Sept signaux à états explicites (RAISED / CLEAR / NEUTRAL / UNAVAILABLE) : anomalie de trajectoire, déviation vs OSRM, distance de complétion, code de remise, sceau, note client, historique du livreur. Les décisions admin (CONFIRMED / DISMISSED / ESCALATED) sont stockées et exportables comme labels. &
+Le modèle GPS est un témoin parmi d'autres ; l'admin corrédite avant de juger, et « fraude » reste une conclusion d'enquête, jamais un score. La déviation d'itinéraire survit à l'expiration Redis via un snapshot en base. \\
+
+Assistant RAG (local) &
+pgvector pour la recherche de passages + Ollama (llama3.2:3b, nomic-embed-text) sur la machine hôte. Huit sujets FAQ (prix, remboursement, chaîne du froid...) répondus par \emph{code déterministe}, le LLM ne servant que les questions ouvertes. &
+Aucune API externe, aucun coût par appel, aucune donnée qui sort ; le chemin rapide garantit qu'un prix ou un délai ne peut jamais être inventé par le modèle. Dégradation visible si Ollama est absent. \\
+
+Sécurité &
+JWT avec révocation (\texttt{tokenVersion}) ; limiteurs fail-closed (5 codes erronés par livraison, 20 par livreur, 15 min) ; chaîne de sceaux HMAC avec tombstones signées ; secrets obligatoires sans défaut ; conteneurs read-only, non-root, capacités retirées. &
+La preuve doit être infaisemblable même par un administrateur : chaque sceau cite le précédent, supprimer une ligne casse la chaîne au maillon suivant, et une suppression légitime laisse une tombstone signée. \\
+
+Docker Compose + CI &
+Cinq conteneurs avec healthchecks réels (connexion DB, schéma, données de démo, modèle chargé). GitHub Actions : tests backend (Postgres/Redis réels), build frontend, images conteneur, validation compose et render.yaml. &
+Les jobs vérifient des \emph{affirmations} plutôt que le build : le modèle est bien dans l'image ; sans clé de signature le refus de démarrer est affirmé et son motif vérifié ; une vraie connexion admin réussit. \\
+
+Déploiement &
+Un seul backend JVM, un frontend Next.js, blueprint cloud \texttt{render.yaml} (palier gratuit), pile locale complète par \texttt{docker compose up}. &
+Limite assumée et documentée : instance unique, limiteurs en mémoire par instance, pas de métriques/alerting --- c'est la carte « load test + VPS » du backlog, pas une revendication. \\
+
+\bottomrule
+\end{longtable}
+
+\vspace{6pt}
+{\small\color{gray}\rule{\textwidth}{0.4pt}\\
+Limites honnêtes à citer : entraînement synthétique (0 run terrain sur 150), holdout OSRM issu du même générateur, précision au taux de base faible à 1 \% de prévalence, instance unique. Le pipeline est validé ; la performance terrain ne l'est pas.}
+\end{document}
