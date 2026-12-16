@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Modal from '@/components/Modal';
+import { adminSaveTrajectoryReview } from '@/lib/api';
 
 const W = 600;
 const H = 140;
@@ -107,11 +109,38 @@ function Stat({ label, value }) {
  * @param {object|null} trail     summary from /fraud-trails, used for the title
  * @param {object|null} fullTrail the per-fix series from /{id}/fraud-trail
  */
-export default function FraudTrailModal({ isOpen, onClose, delivery, trail, fullTrail, loading, error }) {
+export default function FraudTrailModal({ isOpen, onClose, delivery, trail, fullTrail, loading, error, review, onReviewSaved }) {
+  const [decision, setDecision] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [reviewError, setReviewError] = useState(null);
+
+  // Re-sync the form whenever a different delivery or a newer saved review
+  // arrives, so reopening the modal never shows a stale decision.
+  useEffect(() => {
+    setDecision(review?.decision ?? '');
+    setNote(review?.note ?? '');
+    setReviewError(null);
+  }, [review?.deliveryId, review?.decision, review?.note, review?.reviewedAt, delivery?.id]);
+
   if (!isOpen) return null;
 
   const points = fullTrail?.points ?? [];
   const peak = trail ? Math.round(trail.peakScore * 100) : null;
+
+  const handleSaveReview = async () => {
+    if (!decision || !delivery?.id || saving) return;
+    setSaving(true);
+    setReviewError(null);
+    try {
+      const saved = await adminSaveTrajectoryReview(delivery.id, decision, note.trim() || null);
+      onReviewSaved?.(saved);
+    } catch (err) {
+      setReviewError(err.message || 'the review could not be saved');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Trajectory risk">
@@ -190,6 +219,80 @@ export default function FraudTrailModal({ isOpen, onClose, delivery, trail, full
                   this platform long enough to have produced history.
                 </p>
               </>
+            )}
+
+            {trail && (
+              <div className="rounded-md border border-line bg-surface-raised p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-content">Admin review</h3>
+                  {review ? (
+                    <span className="text-xs text-content-faint">
+                      Last saved {new Date(review.reviewedAt).toLocaleString()}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-content-faint">No decision saved yet</span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-content-faint">
+                  Your decision is stored as a label for the trajectory model.{' '}
+                  <span className="text-content-muted">Confirm</span> means the anomaly is real;{' '}
+                  <span className="text-content-muted">Dismiss</span> means it is a false alarm;{' '}
+                  <span className="text-content-muted">Escalate</span> means it needs investigation.
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Review decision">
+                  {[
+                    ['CONFIRMED', 'Confirm anomaly'],
+                    ['DISMISSED', 'Dismiss false alarm'],
+                    ['ESCALATED', 'Escalate'],
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={decision === value}
+                      onClick={() => setDecision(value)}
+                      className={decision === value ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <label htmlFor="trajectory-review-note" className="label mt-3 block">
+                  Note (optional)
+                </label>
+                <textarea
+                  id="trajectory-review-note"
+                  rows={2}
+                  maxLength={500}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Why? e.g. courier called, GPS tunnel, repeated pattern."
+                  className="input mt-1 w-full"
+                />
+                {review?.note && (
+                  <p className="mt-1 text-xs text-content-faint">Saved note: {review.note}</p>
+                )}
+                {reviewError && (
+                  <p role="alert" className="mt-2 text-xs text-danger-300">
+                    Could not save the review: {reviewError}
+                  </p>
+                )}
+
+                <div className="mt-3 flex items-center justify-end gap-3">
+                  {review && (
+                    <span className="text-xs text-content-faint">Current: {review.decision}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSaveReview}
+                    disabled={!decision || saving}
+                    className="btn-primary btn-sm disabled:opacity-50"
+                  >
+                    {saving ? 'Saving…' : review ? 'Update review' : 'Save review'}
+                  </button>
+                </div>
+              </div>
             )}
           </>
         )}

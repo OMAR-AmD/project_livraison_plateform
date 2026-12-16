@@ -366,4 +366,23 @@ export async function adminGetFraudTrail(deliveryId) {
   return apiFetch(`/admin/deliveries/${deliveryId}/fraud-trail`);
 }
 
+/**
+ * Every admin review decision saved for a scored trajectory (newest first).
+ * These are the feedback labels: CONFIRMED / DISMISSED / ESCALATED.
+ */
+export async function adminGetTrajectoryReviews() {
+  return apiFetch('/admin/deliveries/trajectory-reviews');
+}
+
+/**
+ * Upserts the admin's decision on a flagged delivery.
+ * Rejects with 409 when the delivery has no scored trail to label.
+ */
+export async function adminSaveTrajectoryReview(deliveryId, decision, note) {
+  return apiFetch(`/admin/deliveries/${deliveryId}/trajectory-review`, {
+    method: 'PUT',
+    body: JSON.stringify({ decision, note }),
+  });
+}
+
 export { apiFetch, ApiError };

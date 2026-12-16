@@ -233,6 +233,8 @@ build/
 # ...and the field-collection helper scripts (#5a), which are source code,
 # not local database snapshots.
 !scripts/field_collection_*.sql
+# ...and the admin feedback-label export helper, also source code.
+!scripts/trajectory_reviews_export.sql
 
 # Report files
 reports/

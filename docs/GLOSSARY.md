@@ -26,6 +26,19 @@ Using "fraud" in the UI or API also creates a liability: it tells the admin a
 verdict before the investigation. The product deliberately leaves the decision
 to a human.
 
+## Admin review decisions (feedback labels)
+
+| Decision | Meaning | Training label |
+|---|---|---|
+| `CONFIRMED` | admin confirms the trajectory anomaly is real | positive |
+| `DISMISSED` | admin judges the run honest / false alarm | negative |
+| `ESCALATED` | needs further investigation | none (pending) |
+
+Stored in `trajectory_reviews` — one upserted row per delivery — with the
+reviewer, timestamp, optional note and a snapshot of the trail on screen. The
+model is not retrained on these rows yet; they are the feedback loop's first
+step.
+
 ## Naming map
 
 | Current name | Honest name | Status |

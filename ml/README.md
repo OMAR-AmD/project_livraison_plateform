@@ -11,6 +11,11 @@ v1 and are kept only as history.
 **Naming:** this model detects **trajectory anomalies**, not fraud. Fraud is the
 conclusion an admin may reach after review. See [`../docs/GLOSSARY.md`](../docs/GLOSSARY.md).
 
+**Feedback labels:** admin review decisions (`CONFIRMED`, `DISMISSED`,
+`ESCALATED`) are stored in the `trajectory_reviews` table and exported with
+`scripts/trajectory_reviews_export.sql`. The shipped model is not retrained on
+them yet; they are the first half of the loop.
+
 ## Environment
 
 ```bash

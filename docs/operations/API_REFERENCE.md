@@ -306,6 +306,32 @@ The full score curve for one delivery, oldest fix first. Each point carries
 `threshold`. Returns `409` when the delivery was never scored, rather than a
 flat curve that would pretend the model saw it.
 
+### `GET /admin/deliveries/trajectory-reviews`
+Every saved admin review, newest first. A review is the human label for a
+flagged trajectory: `decision` is `CONFIRMED`, `DISMISSED` or `ESCALATED`, and
+the row also carries `note`, `reviewedBy`, `reviewedAt` plus the trail snapshot
+taken when the decision was saved (`flagged`, `flaggedFixes`, `totalFixes`,
+`peakScore`, `threshold`).
+
+### `GET /admin/deliveries/{id}/trajectory-review`
+The saved review for one delivery, or `404` when no decision has been saved.
+
+### `PUT /admin/deliveries/{id}/trajectory-review`
+Upserts the admin's decision for a scored delivery. The reviewer is the
+authenticated admin principal, never a request field.
+
+```json
+{ "decision": "CONFIRMED", "note": "courier called; GPS tunnel at 14:02" }
+```
+
+Returns the saved review. `400` when `decision` is invalid or `note` exceeds 500
+characters; `409` when the delivery has no scored trail — a label must refer to
+evidence that existed.
+
+Label mapping for exports: `CONFIRMED` → positive (anomaly real), `DISMISSED` →
+negative (false alarm), `ESCALATED` → pending. Rows are listed by
+`scripts/trajectory_reviews_export.sql`.
+
 ### `POST /admin/fraud/predict`
 Direct, admin-only scoring of one known feature vector. This is a per-fix score,
 not a run-level verdict; the run rule (`k=3` OR `≥0.97`) is applied above it.

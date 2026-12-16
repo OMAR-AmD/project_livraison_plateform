@@ -11,6 +11,7 @@ stack; the product code lives in `backend/`, `frontend/` and `ml/`.
 | `demo_predict.ps1` | Call the admin prediction endpoint with a sample feature vector |
 | `setup_demo_orders.js` | Create demo orders for a walkthrough |
 | `field_collection_stats.sql` · `field_collection_list.sql` · `field_collection_label.sql` | Opt-in #5a field-collection queries (counts, review list, label a run) |
+| `trajectory_reviews_export.sql` | Export admin review labels (`CONFIRMED`=1, `DISMISSED`=0, `ESCALATED` pending) for offline analysis / future retraining |
 | `justification_securite.tex/.pdf` · `argumentaire_securite_realiste.tex/.pdf` | Written security/AI defence documents |
 
 ## Related docs

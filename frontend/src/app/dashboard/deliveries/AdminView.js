@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { adminGetDeliveries, adminGetCouriers, adminAssignCourier, adminDeleteDelivery, adminUpdateDeliveryStatus, adminUnassignCourier, adminGetFraudTrails, adminGetFraudTrail } from '@/lib/api';
+import { adminGetDeliveries, adminGetCouriers, adminAssignCourier, adminDeleteDelivery, adminUpdateDeliveryStatus, adminUnassignCourier, adminGetFraudTrails, adminGetFraudTrail, adminGetTrajectoryReviews } from '@/lib/api';
 import Modal from '@/components/Modal';
 import { useToast } from '@/components/Toast';
 import dynamic from 'next/dynamic';
@@ -15,6 +15,31 @@ import EmptyState, { EmptyIcons } from '@/components/EmptyState';
 import FraudTag from '@/components/FraudTag';
 import FraudTrailModal from '@/components/FraudTrailModal';
 
+const REVIEW_LABELS = {
+  CONFIRMED: 'anomaly confirmed',
+  DISMISSED: 'dismissed',
+  ESCALATED: 'escalated',
+};
+
+/** Small badge showing the saved admin decision next to the risk tag. */
+function ReviewPill({ review }) {
+  if (!review) return null;
+  const tone =
+    review.decision === 'CONFIRMED'
+      ? 'bg-danger-500/15 text-danger-300'
+      : review.decision === 'ESCALATED'
+        ? 'bg-warn-400/15 text-warn-400'
+        : 'bg-surface-raised text-content-faint';
+  return (
+    <span
+      title={`Admin review: ${REVIEW_LABELS[review.decision] || review.decision}${review.note ? ` — ${review.note}` : ''}`}
+      className={`rounded-full px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide ${tone}`}
+    >
+      {REVIEW_LABELS[review.decision] || review.decision}
+    </span>
+  );
+}
+
 export default function AdminView() {
   const [deliveries, setDeliveries] = useState([]);
   const [couriers, setCouriers] = useState([]);
@@ -26,6 +51,12 @@ export default function AdminView() {
   // object.
   const [trails, setTrails] = useState({});
   const [trailError, setTrailError] = useState(null);
+
+  // Saved admin review decisions, keyed by delivery id. These are the feedback
+  // labels the model's loop was missing; fetched separately so a review outage
+  // never hides the risk tags.
+  const [reviews, setReviews] = useState({});
+  const [reviewError, setReviewError] = useState(null);
 
   const [trailDelivery, setTrailDelivery] = useState(null);
   const [fullTrail, setFullTrail] = useState(null);
@@ -79,6 +110,13 @@ export default function AdminView() {
       setTrailError(null);
     } catch (err) {
       setTrailError(err.message || 'the trajectory monitor is unreachable');
+    }
+    try {
+      const saved = await adminGetTrajectoryReviews();
+      setReviews(Object.fromEntries((saved || []).map((r) => [r.deliveryId, r])));
+      setReviewError(null);
+    } catch (err) {
+      setReviewError(err.message || 'saved review labels are unavailable');
     }
   };
 
@@ -168,6 +206,17 @@ export default function AdminView() {
     }
   };
 
+  const handleReviewSaved = (saved) => {
+    setReviews((prev) => ({ ...prev, [saved.deliveryId]: saved }));
+    const label =
+      saved.decision === 'CONFIRMED'
+        ? 'anomaly confirmed'
+        : saved.decision === 'DISMISSED'
+          ? 'false alarm dismissed'
+          : 'escalated for investigation';
+    addToast(`Review saved: ${label}`, 'success');
+  };
+
   return (
     <div className="space-y-6">
       <header>
@@ -214,6 +263,16 @@ export default function AdminView() {
                 </p>
               )}
 
+              {reviewError && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-md border border-warn-400/25 bg-warn-400/10 px-3.5 py-2.5 text-sm text-warn-400"
+                >
+                  Saved review labels are unavailable: {reviewError}. Risk tags
+                  below are unaffected.
+                </p>
+              )}
+
               {/* Desktop table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
@@ -253,6 +312,7 @@ export default function AdminView() {
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <PaymentTag paymentStatus={d.paymentStatus} />
                             <FraudTag trail={trails[d.id]} onOpen={() => openTrailModal(d)} />
+                            <ReviewPill review={reviews[d.id]} />
                           </div>
                         </td>
                         <td className="table-cell text-right font-semibold text-content tabular">
@@ -337,6 +397,7 @@ export default function AdminView() {
                       <StatusPill status={d.status} />
                       <PaymentTag paymentStatus={d.paymentStatus} />
                       <FraudTag trail={trails[d.id]} onOpen={() => openTrailModal(d)} />
+                      <ReviewPill review={reviews[d.id]} />
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -386,6 +447,8 @@ export default function AdminView() {
         fullTrail={fullTrail}
         loading={trailLoading}
         error={trailLoadError}
+        review={trailDelivery ? reviews[trailDelivery.id] : null}
+        onReviewSaved={handleReviewSaved}
       />
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Assign courier">
