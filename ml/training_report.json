@@ -1,0 +1,243 @@
+{
+  "format": "swiftdeliver-training-report/2",
+  "protocol": "disjoint run-level seed ranges; forest size and threshold chosen on validation; test scored once",
+  "splits": {
+    "train": {
+      "runs": 570,
+      "honest": 220,
+      "fraud": 350
+    },
+    "validation": {
+      "runs": 210,
+      "honest": 60,
+      "fraud": 150
+    },
+    "test": {
+      "runs": 210,
+      "honest": 60,
+      "fraud": 150
+    }
+  },
+  "domain_randomisation": {
+    "noise_sigma_m": [
+      4.0,
+      10.0
+    ],
+    "multipath_prob": [
+      0.0,
+      0.07
+    ],
+    "multipath_m": [
+      30.0,
+      60.0
+    ]
+  },
+  "candidates": [
+    {
+      "trees": 60,
+      "depth": 12,
+      "leaf": 5,
+      "threshold": 0.7799999999999999,
+      "precision": 0.7813953488372093,
+      "recall": 0.535031847133758,
+      "f1": 0.6351606805293005,
+      "fraud_run_recall": 0.82,
+      "honest_run_fpr": 0.06666666666666667
+    },
+    {
+      "trees": 120,
+      "depth": 12,
+      "leaf": 5,
+      "threshold": 0.7749999999999999,
+      "precision": 0.7878077373974208,
+      "recall": 0.535031847133758,
+      "f1": 0.6372688477951636,
+      "fraud_run_recall": 0.8333333333333334,
+      "honest_run_fpr": 0.08333333333333333
+    },
+    {
+      "trees": 120,
+      "depth": 14,
+      "leaf": 3,
+      "threshold": 0.7499999999999999,
+      "precision": 0.7858796296296297,
+      "recall": 0.5406050955414012,
+      "f1": 0.6405660377358491,
+      "fraud_run_recall": 0.8133333333333334,
+      "honest_run_fpr": 0.06666666666666667
+    },
+    {
+      "trees": 180,
+      "depth": 14,
+      "leaf": 3,
+      "threshold": 0.7499999999999999,
+      "precision": 0.7852975495915986,
+      "recall": 0.535828025477707,
+      "f1": 0.637008991954567,
+      "fraud_run_recall": 0.8133333333333334,
+      "honest_run_fpr": 0.06666666666666667
+    },
+    {
+      "trees": 180,
+      "depth": 16,
+      "leaf": 2,
+      "threshold": 0.7099999999999999,
+      "precision": 0.7832167832167832,
+      "recall": 0.535031847133758,
+      "f1": 0.6357615894039735,
+      "fraud_run_recall": 0.8133333333333334,
+      "honest_run_fpr": 0.06666666666666667
+    }
+  ],
+  "chosen": {
+    "trees": 120,
+    "depth": 12,
+    "leaf": 5,
+    "threshold": 0.7749999999999999,
+    "precision": 0.7878077373974208,
+    "recall": 0.535031847133758,
+    "f1": 0.6372688477951636,
+    "fraud_run_recall": 0.8333333333333334,
+    "honest_run_fpr": 0.08333333333333333
+  },
+  "validation": {
+    "broadcast": {
+      "tp": 672,
+      "fn": 584,
+      "fp": 181,
+      "tn": 18655,
+      "precision": 0.7878077373974208,
+      "recall": 0.535031847133758,
+      "f1": 0.6372688477951636,
+      "honest_fix_flag_rate": 0.009609258866001275
+    },
+    "per_kind": {
+      "honest": {
+        "runs": 60,
+        "runs_flagged": 5,
+        "fraud_fixes": 0,
+        "fraud_caught": 0,
+        "run_rate": 0.08333333333333333,
+        "fix_recall": null
+      },
+      "teleport": {
+        "runs": 30,
+        "runs_flagged": 28,
+        "fraud_fixes": 30,
+        "fraud_caught": 30,
+        "run_rate": 0.9333333333333333,
+        "fix_recall": 1.0
+      },
+      "sprint": {
+        "runs": 30,
+        "runs_flagged": 28,
+        "fraud_fixes": 150,
+        "fraud_caught": 123,
+        "run_rate": 0.9333333333333333,
+        "fix_recall": 0.82
+      },
+      "drift_then_vanish": {
+        "runs": 30,
+        "runs_flagged": 30,
+        "fraud_fixes": 331,
+        "fraud_caught": 75,
+        "run_rate": 1.0,
+        "fix_recall": 0.22658610271903323
+      },
+      "loop": {
+        "runs": 30,
+        "runs_flagged": 9,
+        "fraud_fixes": 254,
+        "fraud_caught": 64,
+        "run_rate": 0.3,
+        "fix_recall": 0.25196850393700787
+      },
+      "parked_far": {
+        "runs": 30,
+        "runs_flagged": 30,
+        "fraud_fixes": 491,
+        "fraud_caught": 380,
+        "run_rate": 1.0,
+        "fix_recall": 0.7739307535641547
+      }
+    }
+  },
+  "test": {
+    "broadcast": {
+      "tp": 668,
+      "fn": 597,
+      "fp": 186,
+      "tn": 18164,
+      "precision": 0.7822014051522248,
+      "recall": 0.5280632411067193,
+      "f1": 0.6304860783388391,
+      "honest_fix_flag_rate": 0.01013623978201635
+    },
+    "per_kind": {
+      "honest": {
+        "runs": 60,
+        "runs_flagged": 3,
+        "fraud_fixes": 0,
+        "fraud_caught": 0,
+        "run_rate": 0.05,
+        "fix_recall": null
+      },
+      "teleport": {
+        "runs": 30,
+        "runs_flagged": 26,
+        "fraud_fixes": 30,
+        "fraud_caught": 30,
+        "run_rate": 0.8666666666666667,
+        "fix_recall": 1.0
+      },
+      "sprint": {
+        "runs": 30,
+        "runs_flagged": 28,
+        "fraud_fixes": 150,
+        "fraud_caught": 101,
+        "run_rate": 0.9333333333333333,
+        "fix_recall": 0.6733333333333333
+      },
+      "drift_then_vanish": {
+        "runs": 30,
+        "runs_flagged": 28,
+        "fraud_fixes": 335,
+        "fraud_caught": 76,
+        "run_rate": 0.9333333333333333,
+        "fix_recall": 0.22686567164179106
+      },
+      "loop": {
+        "runs": 30,
+        "runs_flagged": 15,
+        "fraud_fixes": 269,
+        "fraud_caught": 78,
+        "run_rate": 0.5,
+        "fix_recall": 0.2899628252788104
+      },
+      "parked_far": {
+        "runs": 30,
+        "runs_flagged": 30,
+        "fraud_fixes": 481,
+        "fraud_caught": 383,
+        "run_rate": 1.0,
+        "fix_recall": 0.7962577962577962
+      }
+    }
+  },
+  "feature_importance": {
+    "speed_mps": 0.16968296010056041,
+    "accel_mps2": 0.09909223247990814,
+    "dist_to_target_m": 0.061270043104618956,
+    "progress_ratio": 0.13371002416610545,
+    "heading_change_deg": 0.06580812398810056,
+    "target_bearing_err": 0.10308739309428226,
+    "stall_seconds": 0.18187569778307208,
+    "progress_rate": 0.18547352528335218
+  },
+  "caveats": [
+    "SYNTHETIC: the simulator defines both honest traffic and fraud.",
+    "Test numbers are pipeline validation, not field performance.",
+    "No real courier run is represented in any split.",
+    "Domain randomisation narrows the noisy-holdout gap but does not remove it."
+  ]
+}

@@ -5,7 +5,7 @@
  * DEMO.md lists measured durations per segment, but the segments had only ever
  * been measured in isolation. What was never validated is the *chain*: security
  * first (it logs admin out), then a fresh booking, then live tracking, then the
- * fraud panel, then the assistant — with the account switches, logins and page
+ * movement-integrity panel, then the assistant — with the account switches, logins and page
  * loads that a presenter actually performs. This script plays that exact
  * sequence against the running local stack, drives the real UI where a human
  * would, runs the real verification scripts where a human would, and timestamps
@@ -303,7 +303,7 @@ async function main() {
     endPhase(pLive, `assigned to ${courierEmail || '—'}`);
 
     // ================= 4. AI FRAUD =========================================
-    const pFraud = startPhase('4. AI fraud (scripted trajectories + fleet panel)');
+    const pFraud = startPhase('4. AI movement integrity (scripted trajectories + fleet panel)');
     const tFraud = now();
     const fraudRes = await runScript('verify_fraud_panel.js', { KEEP: '1' });
     const fraudMs = now() - tFraud;

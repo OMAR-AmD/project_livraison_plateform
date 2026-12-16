@@ -1,5 +1,8 @@
 # SwiftDeliver — Advancement by Section
 
+> **Model v2 (2026-12-13):** the fraud model was retrained with a leak-free
+> run-level split; model metrics below are v1. See `ml/MODEL_V2.md`.
+
 A section-by-section mapping of the **framing document**
 (`Project Scoping & Innovation Roadmap_Canvas_SwiftDeliver`) to what the code
 actually delivers today.
@@ -217,7 +220,7 @@ roadmap's Nov W1–W2 bar for what remains.)*
 - JWT + RBAC; `tokenVersion` (`tv` claim) makes **logout revoke tokens everywhere**.
 - Fixed-window rate limiting with `429` + `Retry-After` (login limiter, and now
   the handover-code throttle).
-- Redis fraud trails (`fraude:score:{deliveryId}`, 6-hour TTL).
+- Redis movement trails (legacy key `fraude:score:{deliveryId}`, 6-hour TTL).
 
 ---
 

@@ -4,9 +4,23 @@ SwiftDeliver is a modern, full-stack web application designed to manage package 
 
 The system uses two quite different kinds of automation. **Google OR-Tools**
 solves the multi-stop courier routing problem; a **Random Forest, trained
-offline and evaluated in-process**, scores every courier GPS broadcast to
-detect delivery fraud. **OSRM** supplies the real road network, and **SSE over
-Redis** carries live map tracking.
+offline and evaluated in-process**, scores every courier GPS broadcast for
+trajectory anomalies — a review aid, not a fraud verdict. **OSRM** supplies the
+real road network, and **SSE over Redis** carries live map tracking.
+
+---
+
+## 🗺️ Project map
+
+| Section | Open | What it contains |
+| :--- | :--- | :--- |
+| **AI / ML** | [`ml/README.md`](ml/README.md) · [`docs/ai/`](docs/ai/) | Offline training and evaluation (`ml/train_fraud_model.py`, reports), model v2 notes (`ml/MODEL_V2.md`), AI audit docs |
+| **Backend** | [`backend/README.md`](backend/README.md) | Spring Boot app: `modules/{auth,delivery,ai,field,notification}`, model artifact, tests |
+| **Frontend** | [`frontend/README.md`](frontend/README.md) | Next.js app: `src/app`, `src/components`, `src/lib`, verification scripts |
+| **Documentation** | [`docs/README.md`](docs/README.md) | Architecture, operations, project history, security, presentation and reference PDFs |
+| **Scripts** | [`scripts/README.md`](scripts/README.md) | OSRM preparation, render blueprint checks, RAG regression, demo helpers |
+| **Stack config** | [`docker-compose.yml`](docker-compose.yml) · [`render.yaml`](render.yaml) · [`init.sql`](init.sql) | Local stack, cloud blueprint, pgvector bootstrap |
+| **Archive** | `archive/` | Old DB snapshots, scratch helper scripts, course material (gitignored) |
 
 ---
 
@@ -67,7 +81,7 @@ courier's capacity.
 - Live dashboard with platform analytics. Every figure is a live aggregate computed by the database; nothing is seeded or backfilled, so an empty database honestly reports zero.
 - Manage user roles and system settings.
 - Real-time event feed of what is happening on the platform.
-- **AI fraud monitor**: every courier position update is scored in-process by a Random Forest over movement features. A flagged delivery shows its score curve in the modal, and the panel states that the training data is synthetic rather than presenting the model as field-proven.
+- **AI movement-integrity monitor**: every courier position update is scored in-process by a Random Forest over movement features. A flagged delivery shows its score curve in the modal, and the panel states that the training data is synthetic rather than presenting the model as field-proven. The model detects trajectory **anomalies**; "fraud" is only the conclusion an admin may reach after review — see `docs/GLOSSARY.md`.
 - **Verifiable proof of delivery**: confirming a delivery requires a fresh GPS fix within 500 m of the drop-off, and the event is sealed with an HMAC-SHA256 that only the server can produce. An admin can re-derive the seal later to check it still holds.
 
 ---
@@ -392,11 +406,16 @@ trade-off for the single-instance free tier, documented rather than hidden.
 
 | Document | What it covers |
 | :--- | :--- |
-| [`API_REFERENCE.md`](API_REFERENCE.md) | Every endpoint, with request/response shapes and the role required |
-| [`SYSTEM_ARCHITECTURE.md`](SYSTEM_ARCHITECTURE.md) | Module map, the delivery/payment/dispatch flow, data model, and the AI subsystem |
-| [`DEPLOY.md`](DEPLOY.md) | Deploying the whole stack to a public cloud on a free tier, and verifying that what came up is what was described |
+| [`docs/README.md`](docs/README.md) | Index of every document, grouped by section (AI, architecture, operations, project, security, presentation) |
+| [`docs/architecture/PROJECT_OVERVIEW.md`](docs/architecture/PROJECT_OVERVIEW.md) | The whole platform in one self-contained document |
+| [`docs/operations/API_REFERENCE.md`](docs/operations/API_REFERENCE.md) | Every endpoint, with request/response shapes and the role required |
+| [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) | Module map, the delivery/payment/dispatch flow, data model, and the AI subsystem |
+| [`docs/operations/DEPLOY.md`](docs/operations/DEPLOY.md) | Deploying the whole stack to a public cloud on a free tier, and verifying that what came up is what was described |
+| [`docs/operations/DEMO.md`](docs/operations/DEMO.md) | The ten-minute demo runbook |
+| [`docs/ai/AI_AUDIT_ONE_PAGER.md`](docs/ai/AI_AUDIT_ONE_PAGER.md) · [`AI_AUDIT_RUNBOOK.md`](docs/ai/AI_AUDIT_RUNBOOK.md) | AI defence sheet and audit Q&A |
+| [`ml/MODEL_V2.md`](ml/MODEL_V2.md) · [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Current model protocol/numbers and the anomaly-vs-fraud naming glossary |
 | [`scripts/argumentaire_securite_realiste.tex`](scripts/argumentaire_securite_realiste.tex) | The written defence: the rubric baseline, the AI innovation, and an explicit account of what is planned or a known limit, each claim tied to a command that reproduces it |
 | [`scripts/justification_securite.tex`](scripts/justification_securite.tex) | Why the security/Data/AI axis was chosen (written before development); each axis is labelled with what was actually delivered and points back to the argumentaire |
-| [`FIELD_COLLECTION.md`](FIELD_COLLECTION.md) | Activating the opt-in #5a field collection: consent, labeling, retention and the honest 0/150 counter |
+| [`docs/operations/FIELD_COLLECTION.md`](docs/operations/FIELD_COLLECTION.md) | Activating the opt-in #5a field collection: consent, labeling, retention and the honest 0/150 counter |
 | [`render.yaml`](render.yaml) | The cloud blueprint: both app images, Postgres, and the Redis-compatible cache |
 | [`scripts/prepare-osrm.sh`](scripts/prepare-osrm.sh) | One-command routing data preparation |

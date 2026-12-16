@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SwiftDeliver — annexe de preuves</title>
+<style>
+  :root{
+    --navy:#14324f;
+    --teal:#0b6e6e;
+    --ink:#1d2733;
+    --muted:#5b6875;
+    --line:#d7dee5;
+    --soft:#f3f6f8;
+    --proof:#eef7f2;
+    --warn:#fff6e5;
+  }
+  @page{ size:A4; margin:16mm 16mm 17mm 16mm; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    color:var(--ink); font-size:10.2pt; line-height:1.46;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  h1,h2,h3,h4{color:var(--navy);line-height:1.2;margin:0;}
+  h1{font-size:22pt;margin:0 0 3mm;padding-bottom:2.5mm;border-bottom:2px solid var(--teal);}
+  h2{font-size:13.6pt;margin:0 0 2.4mm;}
+  h3{font-size:11pt;margin:4mm 0 1.4mm;}
+  p{margin:0 0 2.5mm;}
+  ul,ol{margin:0 0 2.6mm 5mm;padding:0;}
+  li{margin:0 0 1.1mm;}
+  strong{color:var(--navy);}
+  code{font-family:Consolas,"Cascadia Mono",monospace;font-size:8.9pt;background:#eef2f5;padding:0.2mm 1.1mm;border-radius:2px;}
+  .cover{min-height:250mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;}
+  .cover .kicker{color:var(--teal);font-size:9.4pt;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;}
+  .cover h1{border:none;font-size:33pt;letter-spacing:-.6px;margin:4mm 0 2mm;padding:0;}
+  .cover .subtitle{font-size:14.6pt;color:var(--navy);margin:0 0 2mm;}
+  .cover .place{font-size:10.8pt;color:var(--muted);margin:0;}
+  .cover .rule{height:4px;width:38mm;background:var(--teal);margin:8mm 0;}
+  .cover .abstract{font-size:11.2pt;max-width:152mm;}
+  .cover .metrics{display:flex;gap:5mm;margin:9mm 0;}
+  .cover .metric{flex:1;border-top:2px solid var(--teal);padding-top:2.6mm;}
+  .cover .metric b{display:block;font-size:16.5pt;color:var(--navy);}
+  .cover .metric span{font-size:8.6pt;color:var(--muted);}
+  .cover .meta{font-size:9pt;color:var(--muted);border-top:1px solid var(--line);padding-top:4mm;}
+  .section{page-break-before:always;}
+  .lead{font-size:10.9pt;color:var(--navy);border-left:3px solid var(--teal);padding-left:4mm;margin:0 0 4mm;}
+  .proof,.note,.warning{padding:3mm 4mm;margin:0 0 3.5mm;page-break-inside:avoid;border-radius:1mm;}
+  .proof{background:var(--proof);border-left:3px solid var(--teal);}
+  .note{background:var(--soft);border-left:3px solid var(--navy);}
+  .warning{background:var(--warn);border-left:3px solid #b7791f;}
+  .proof p:last-child,.note p:last-child,.warning p:last-child{margin-bottom:0;}
+  .small{font-size:8.7pt;color:var(--muted);}
+  .proof-figure{margin:3.2mm 0 3.5mm;page-break-inside:avoid;}
+  .proof-figure img{width:100%;display:block;border:1px solid var(--line);border-radius:2mm;}
+  .proof-figure figcaption{font-size:8.4pt;color:var(--muted);margin-top:2mm;line-height:1.35;}
+  .proof-figure figcaption b{color:var(--navy);}
+  .mini-table{width:100%;border-collapse:collapse;font-size:9pt;margin:2mm 0 3mm;}
+  .mini-table th,.mini-table td{border:1px solid var(--line);padding:1.5mm 2mm;vertical-align:top;text-align:left;}
+  .mini-table th{background:var(--soft);color:var(--navy);font-weight:600;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin:0 0 3mm;}
+  .two-col > div{border:1px solid var(--line);padding:3mm 3.5mm;background:#fbfcfd;}
+  .two-col h3{margin-top:0;}
+  .toc{columns:2;column-gap:9mm;font-size:9.5pt;margin:0 0 5mm;}
+  .toc div{break-inside:avoid;padding:.8mm 0;border-bottom:1px dotted var(--line);}
+  .toc b{color:var(--teal);display:inline-block;width:7mm;}
+  .tag{display:inline-block;font-size:8pt;font-weight:700;color:var(--teal);background:#e6f2f2;padding:.5mm 2mm;border-radius:2mm;margin-right:2mm;}
+  .page-break{page-break-before:always;}
+  .keep{page-break-inside:avoid;}
+  @media screen{
+    body{background:#e9edf1;padding:10mm;}
+    .cover,.section{background:#fff;max-width:210mm;margin:0 auto 8mm;padding:16mm;box-shadow:0 2px 10px rgba(0,0,0,.08);}
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div>
+    <div class="kicker">Annexe de preuves — durcissements</div>
+    <h1>SwiftDeliver</h1>
+    <p class="subtitle">Six corrections, des captures réelles, et ce qui reste ouvert</p>
+    <p class="place">Next.js · Spring Boot · PostgreSQL · Redis · OSRM · OR-Tools · Ollama</p>
+    <div class="rule"></div>
+    <p class="abstract">
+      Cette annexe ne raconte pas le projet : elle montre les points où le système a été
+      durci, avec la capture, le test ou la sortie qui le prouve. Les valeurs sont celles
+      des rapports du 14 octobre 2026 et des exécutions live du 21 octobre 2026.
+    </p>
+    <div class="metrics">
+      <div class="metric"><b>13/13</b><span>chaîne de scellés, en live</span></div>
+      <div class="metric"><b>183</b><span>tests backend, 0 échec</span></div>
+      <div class="metric"><b>53/54</b><span>PIT throttle</span></div>
+      <div class="metric"><b>92/92</b><span>PIT preuve de remise</span></div>
+      <div class="metric"><b>98 / 63</b><span>force de test / couverture</span></div>
+    </div>
+  </div>
+  <div class="meta">
+    <p><strong>Annexe au dossier de présentation.</strong> Les comptes de démonstration sont publics et étiquetés « demo only » ; le mot de passe local est <code>password123</code>, le site public utilise <code>DEMO_PASSWORD</code>. Aucune valeur de secret n'est reproduite ici.</p>
+    <p>21 octobre 2026 · SwiftDeliver · Casablanca</p>
+  </div>
+</div>
+
+<div class="section">
+  <h1>Sommaire</h1>
+  <p class="lead">Six durcissements, dans l'ordre où ils ont été demandés. Chaque section indique ce qui a changé, ce que la capture montre, et ce qu'elle ne montre pas.</p>
+  <div class="toc">
+    <div><b>1</b> Durcissement du throttle</div>
+    <div><b>2</b> Seal chaining + <code>verifyChain</code></div>
+    <div><b>3</b> Mutation testing + démos live</div>
+    <div><b>4</b> Secrets : zéro valeur commise</div>
+    <div><b>5</b> Modèle 3B + devis OSRM secouru</div>
+    <div><b>6</b> Annulation en deux temps</div>
+    <div><b>7</b> Ce qui reste à faire</div>
+    <div><b>8</b> Limites assumées</div>
+  </div>
+
+  <div class="note">
+    <p><strong>Comment lire les captures.</strong> Les images sont des captures d'écran
+    de la plateforme locale ou de rapports réels ; les longues listes de lignes sont
+    parfois abrégées, mais jamais réécrites. Les valeurs PIT et Surefire proviennent des
+    rapports présents dans <code>backend/target/</code>. Les sorties live proviennent de
+    <code>verify_chain.js</code> et <code>verify_chat_discipline.js</code>, exécutés le
+    21 octobre 2026.</p>
+  </div>
+
+  <div class="warning">
+    <p><strong>Une précision de vocabulaire.</strong> « 98 % » est la <em>force de test</em>
+    de PIT : 280 mutants tués sur 286 mutants couverts. La <em>couverture de mutation</em>
+    est 280/441 = 63 % ; 155 mutants ne sont pas couverts. Ce n'est pas « 98 % de tout le
+    code ».</p>
+  </div>
+
+  <table class="mini-table keep">
+    <thead><tr><th style="width:19%">Point</th><th>Ce qui est prouvé</th><th style="width:20%">Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. Throttle</strong></td><td>Budget Redis partagé entre instances, fail-closed, 200 incréments concurrents sans perte</td><td>6/6 · PIT 53/54</td></tr>
+      <tr><td><strong>2. Chaîne</strong></td><td>Payload v2, verrou de tête, tombstones signées, verdict nommant la rupture</td><td>Live 13/13</td></tr>
+      <tr><td><strong>3. Mutation</strong></td><td>PIT étendu, six survivants revus, démos live reproductibles</td><td>98 % / 63 %</td></tr>
+      <tr><td><strong>4. Secrets</strong></td><td>Aucun secret par défaut, garde statique, mot de passe public via Render</td><td>2/2 + garde CI</td></tr>
+      <tr><td><strong>5. 3B / OSRM</strong></td><td>3B par défaut, fallback OSRM, erreur 503 si les deux moteurs tombent</td><td>4/4</td></tr>
+      <tr><td><strong>6. Annulation</strong></td><td>Proposer ne mute pas, confirmer consomme une intention vivante</td><td>10/10 · live 5/5</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 1 -->
+<div class="section">
+  <h1>1. Durcissement du throttle</h1>
+  <p>
+    Les compteurs d'essais du code à 6 chiffres ont quitté le processus : une seule
+    écriture Lua fait <code>INCR + EXPIRE</code> dans Redis, donc deux backends partagent
+    un seul budget au lieu d'un chacun. Panne Redis = tentative refusée, pas contournée
+    (fail-closed) ; valeur corrompue = indisponible. Chaque lockout et chaque refus sont
+    journalisés (<code>HANDOVER_LOCKOUT_AUDIT</code>).
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-throttle-code.png" alt="Script Lua INCR + EXPIRE dans RedisHandoverAttemptStore">
+    <figcaption><b>Capture 1.</b> <code>RedisHandoverAttemptStore</code>, lignes 53–57 :
+    le script Lua fait <code>INCR</code> puis arme <code>EXPIRE</code> dans la même
+    exécution atomique. Toute erreur Redis est traduite en
+    <code>AttemptStoreUnavailableException</code> ; le limiteur refuse l'essai.</figcaption>
+  </figure>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-throttle-tests.png" alt="Tests Redis et PIT du throttle">
+    <figcaption><b>Capture 2.</b> Surefire : 6/6 contre un vrai Redis, dont
+    <code>twoInstancesShareOneCounter</code> et <code>concurrentFailuresAreNotLost</code>
+    (200 incréments, 16 threads). PIT : 53/54 ; le seul survivant est le seuil de
+    <code>waitFor</code> ligne 186, revu comme équivalent.</figcaption>
+  </figure>
+
+  <div class="proof">
+    <p><strong>Ce que cela prouve.</strong> Le budget est partagé entre instances, il
+    n'est pas doublé par un redémarrage, et une panne de Redis ne débloque pas les
+    essais. Le test de concurrence vérifie que 200 incréments ne sont pas perdus.</p>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="section">
+  <h1>2. Seal chaining + <code>verifyChain</code></h1>
+  <p>
+    Chaque scellé HMAC engage désormais le précédent (payload v2) : le journal lui-même
+    est infalsifiable, pas seulement chaque ligne. Le scellement est sérialisé par un
+    verrou sur la tête (<code>SELECT ... FOR UPDATE</code>), la séquence est monotone
+    (plus de faux positifs sur ex æquo d'horodatage), les suppressions de scellés passent
+    par des tombstones signées (la chaîne reste verte), et les scellés terminaux ne
+    peuvent être ni re-scellés ni désassignés.
+  </p>
+  <p>
+    <code>GET /api/v1/admin/deliveries/proof-chain</code> rend le verdict en nommant la
+    première rupture. Le backfill au démarrage relie les scellés antérieurs sans les
+    réécrire. Limite assumée et écrite : supprimer le dernier scellé laisse une chaîne
+    valide — c'est exactement ce que l'ancre de décembre fermera.
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-chaine-live.png" alt="Sortie live verify_chain.js 13/13">
+    <figcaption><b>Capture 3.</b> <code>node verify_chain.js</code> contre la vraie API et
+    la vraie base : scellés A/B, concurrence C/D, suppression via API avec tombstone,
+    suppression SQL sans tombstone (rupture nommée), suppression de queue (chaîne encore
+    verte), 13/13. Les longues listes de lignes sont omises.</figcaption>
+  </figure>
+
+  <div class="note">
+    <p><strong>Verdict exposé.</strong> <code>GET /api/v1/admin/deliveries/proof-chain</code>
+    renvoie, sur la base de démo après les scellés et la tombstone :
+    <code>{"ok":true,"sealed":2,"tombstones":1,"brokenAt":null,"reason":null}</code>.
+    Le health endpoint confirme aussi le modèle de fraude chargé (60 arbres).</p>
+  </div>
+
+  <table class="mini-table keep">
+    <thead><tr><th style="width:36%">Test de chaîne</th><th>Ce qu'il vérifie</th></tr></thead>
+    <tbody>
+      <tr><td><code>theLinkIsBoundIntoTheMac</code></td><td>Modifier <code>prev_hash</code> invalide le HMAC du scellé</td></tr>
+      <tr><td><code>aDeletedRowBreaksAtItsSuccessor</code></td><td>Une suppression SQL sans tombstone casse la chaîne au successeur</td></tr>
+      <tr><td><code>reorderingBreaksTheChain</code></td><td>L'ordre des scellés est engagé, pas seulement leur contenu</td></tr>
+      <tr><td><code>aTombstoneSealBindsTheDeletion</code></td><td>La tombstone signée garde la chaîne verte après suppression</td></tr>
+      <tr><td><code>aForgedStartBreaksAtTheFirstRow</code></td><td>Un faux <code>GENESIS</code> est détecté à la première ligne</td></tr>
+      <tr><td><code>matchesSealAcceptsBothVersions</code></td><td>Les scellés v1 et v2 restent lisibles pendant la transition</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 3 -->
+<div class="section">
+  <h1>3. Mutation testing + démos live</h1>
+  <p>
+    PIT étendu : <code>DeliveryProofService</code> 92/92 tués (dont les premiers tests
+    unitaires des codes handover, 22 mutants auparavant non couverts), chemins chaîne du
+    service tués. <strong>Force de test 98 % (280/286 mutants couverts) ; couverture de
+    mutation 63 % (280/441).</strong> Six survivants, revus un par un et documentés comme
+    équivalents (mutation appliquée à la main, suite verte) ; aucun ne change un verdict
+    de sécurité.
+  </p>
+  <p>
+    Démos live : <code>verify_chain.js</code> 13/13 (scellés, concurrence, tombstone, SQL,
+    faille de queue assumée) et <code>verify_chat_discipline.js</code> (voir §6).
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-pit-global.png" alt="Synthèse PIT 441 mutants, 280 tués, 6 survivants">
+    <figcaption><b>Capture 5.</b> Synthèse PIT extraite de <code>mutations.xml</code> :
+    441 mutants, 280 tués, 6 survivants, 155 non couverts. La ligne « lecture honnête »
+    distingue la force de test (98 %) de la couverture de mutation (63 %).</figcaption>
+  </figure>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-tests-surefire.png" alt="Rapports Surefire 183 tests 28 classes">
+    <figcaption><b>Capture 6.</b> Rapports Surefire : 183 tests, 28 classes, 0 échec.
+    Les classes clés sont nommées avec ce qu'elles prouvent ; les classes non listées
+    couvrent auth, GPS, fraude, notifications, PWA et configuration.</figcaption>
+  </figure>
+</div>
+
+<!-- 4 -->
+<div class="section">
+  <h1>4. Secrets : zéro valeur commise</h1>
+  <p>
+    <code>DB_PASSWORD</code> est sans défaut, comme <code>JWT_SECRET_KEY</code> : le boot
+    échoue en nommant la variable. La même valeur unique alimente Postgres et le backend
+    via <code>.env</code>. Le site public reçoit <code>DEMO_PASSWORD</code>, généré par
+    Render ; les comptes locaux restent inchangés et <code>password123</code> est
+    documenté comme démo uniquement.
+  </p>
+  <p>
+    Une garde statique interdit le mot de passe connu dans les configurations commitées.
+    <code>InfrastructureWiringTest.noCommittedConfigCarriesTheWellKnownPassword</code>
+    vérifie <code>application.yml</code>, <code>docker-compose.yml</code> et
+    <code>.env.example</code> ; <code>RequiredSecretsGuardTest</code> passe 2/2
+    (<code>blankIsRefused</code>, <code>setPasses</code>).
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-secrets.png" alt="Secrets sans défaut, garde et test">
+    <figcaption><b>Capture 7.</b> <code>.env.example</code> ne contient que des
+    placeholders ; <code>application.yml</code> n'a pas de valeur par défaut pour
+    <code>DB_PASSWORD</code> ; <code>RequiredSecretsGuard</code> refuse un mot de passe
+    vide. Aucune valeur réelle n'est dans le dépôt.</figcaption>
+  </figure>
+
+  <div class="proof">
+    <p><strong>Ce que cela prouve.</strong> Le dépôt peut être lu sans donner accès à la
+    base ni au signing key. Le site public ne dépend pas du mot de passe de démonstration
+    local ; un environnement mal configuré s'arrête au démarrage.</p>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="section">
+  <h1>5. Modèle 3B par défaut + devis OSRM secouru</h1>
+  <p>
+    <strong>Chat :</strong> <code>llama3.2:3b</code> par défaut. Le 1B désobéissait aux
+    outils ; le 8B coûte 5 Go et rame sans GPU. Le 8B reste disponible à une variable
+    (<code>SPRING_AI_OLLAMA_CHAT_MODEL=llama3.1:8b</code>). Le 3B est le compromis retenu
+    pour un laptop.
+  </p>
+  <p>
+    <strong>Devis :</strong> si l'OSRM local est mort, bascule automatique sur le serveur
+    public de démo, sinon erreur honnête — sans OSRM, personne ne pouvait réserver. Testé
+    sans internet avec deux faux serveurs locaux : <code>deadPrimaryFallsBack</code> et
+    <code>twoDeadEnginesFailHonestly</code>.
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-modele-3b.png" alt="Modèle 3B par défaut et ollama list">
+    <figcaption><b>Capture 8.</b> <code>application.yml</code> fixe
+    <code>llama3.2:3b</code> et documente le 1B/8B ; <code>ollama list</code> montre les
+    modèles réellement installés sur la machine de démo.</figcaption>
+  </figure>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-osrm.png" alt="Fallback OSRM et tests PricingService">
+    <figcaption><b>Capture 9.</b> <code>PricingService</code> essaie le moteur primaire,
+    bascule sur le fallback si nécessaire, puis renvoie <b>503</b> si les deux échouent.
+    <code>PricingServiceTest</code> : 4/4, dont <code>deadPrimaryFallsBack</code> et
+    <code>twoDeadEnginesFailHonestly</code>.</figcaption>
+  </figure>
+</div>
+
+<!-- 6 -->
+<div class="section">
+  <h1>6. Annulation en deux temps</h1>
+  <p>
+    La 3B a vraiment annulé une commande non demandée sur « Annule-la. », une formulation
+    ambiguë. Depuis : proposer ne mute rien, confirmer n'exécute qu'une intention vivante
+    et concordante (10/10 tests unitaires). Le backend re-vérifie le propriétaire et le
+    statut <code>PENDING</code> au moment d'exécuter.
+  </p>
+  <p>
+    En live : <strong>5/5 sur le passage de référence</strong>. Un premier passage avait
+    fait 4/5 (annulation directe d'une commande explicitement nommée, sans passer par la
+    proposition) ; aucune mutation involontaire n'a été observée sur les scénarios
+    rejoués. En revanche, la 3B ne boucle pas toujours la confirmation elle-même —
+    prévisible sans mémoire de conversation. Recommandation actée : bouton
+    <strong>Confirmer</strong> côté UI (déterministe) ; le backend supporte déjà les deux
+    formes.
+  </p>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-annulation-live.png" alt="Sortie live verify_chat_discipline.js 5/5">
+    <figcaption><b>Capture 10.</b> <code>verify_chat_discipline.js</code> : 5/5 sur le
+    passage de référence. Les cinq sondes couvrent une question de statut, un « cancel
+    it » ambigu, la commande d'un autre client, puis propose/confirme. La dernière ligne
+    indique que le modèle n'a pas complété la boucle ce run-là ; rien n'a été modifié.</figcaption>
+  </figure>
+
+  <figure class="proof-figure">
+    <img src="preuves/preuve-annulation-code.png" alt="Code propose/confirm et tests 10/10">
+    <figcaption><b>Capture 11.</b> <code>proposeCancellation</code> enregistre une
+    intention sans muter ; <code>confirmCancellation</code> consomme une proposition
+    vivante, vérifie l'identité et le statut, puis appelle <code>cancelDelivery</code>.
+    <code>CancelConfirmationTest</code> : 10/10.</figcaption>
+  </figure>
+</div>
+
+<!-- 7 -->
+<div class="section">
+  <h1>7. Ce qui reste à faire</h1>
+  <p class="lead">
+    Le point de maturité n'est pas « tout est fini », c'est « ce qui reste est nommé,
+    chiffré et planifié ».
+  </p>
+  <table class="mini-table">
+    <thead>
+      <tr><th style="width:27%">Chantier</th><th style="width:43%">Pourquoi</th><th>Échéance</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Ancre de tête de chaîne</strong></td><td>Sortir le dernier scellé du périmètre de confiance : publier l'ancre hors base. Ferme la faille de queue assumée.</td><td>Décembre</td></tr>
+      <tr><td><strong>QR rotatifs</strong></td><td>Le code à 6 chiffres est statique. Un QR à fenêtre courte réduit la fuite par photo ou transfert.</td><td>Sprint suivant</td></tr>
+      <tr><td><strong>150 runs labellisés</strong></td><td>Mesurer le modèle sur des trajectoires réelles, pas seulement sur le holdout synthétique.</td><td>En cours</td></tr>
+      <tr><td><strong>Retrain v2</strong></td><td>Intégrer les 150 runs et comparer precision / recall / F1 au modèle 60 arbres.</td><td>Après collecte</td></tr>
+      <tr><td><strong>UEBA par coursier</strong></td><td>Détecter les comptes compromis par leur comportement, pas seulement par une règle statique.</td><td>Backlog</td></tr>
+      <tr><td><strong>Load test + décision VPS</strong></td><td>Mesurer le polling 2 s, les SSE et le dispatch sous charge ; choisir Render ou VPS avec des chiffres.</td><td>Avant soutenance</td></tr>
+      <tr><td><strong>Vidéo finale</strong></td><td>Démo de 5 minutes : commande, code, chaîne, annulation, limites.</td><td>Avant soutenance</td></tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <p><strong>Action propriétaire.</strong> Vérifier la date de création du PostgreSQL
+    Render : l'offre gratuite supprime la base 30 jours après sa création. Faire un
+    <code>pg_dump</code> avant l'échéance et conserver une copie hors Render.</p>
+  </div>
+
+  <h2>8. Limites assumées</h2>
+  <p>
+    Le paiement est simulé. Le modèle de fraude est entraîné sur des données synthétiques
+    (précision 0,636, rappel 0,443, F1 0,522 sur le holdout). Le chat n'a pas de mémoire
+    de conversation et ne complète pas toujours la boucle de confirmation. La suppression
+    du dernier scellé laisse une chaîne valide jusqu'à l'ancre de décembre. Le polling 2 s
+    et les SSE n'ont pas encore été mesurés sous charge réelle.
+  </p>
+  <div class="proof">
+    <p><strong>Ce que cette annexe ne prétend pas.</strong> Elle ne transforme pas un
+    prototype en production : elle montre que les six durcissements demandés sont
+    implémentés, testés et reproductibles, et que leurs limites sont écrites.</p>
+  </div>
+</div>
+
+</body>
+</html>

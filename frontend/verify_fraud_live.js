@@ -1,5 +1,5 @@
 /**
- * Does the fraud detection fire on the running platform?
+ * Does the trajectory anomaly detector fire on the running platform?
  *
  * WHAT THIS CHECKS
  * The Java unit tests prove the model and the service agree with Python. This
@@ -91,7 +91,7 @@ async function broadcast(headers, deliveryId, lat, lng) {
 
 async function main() {
   console.log('='.repeat(72));
-  console.log('Live fraud detection check (real API, real model)');
+  console.log('Live trajectory anomaly check (real API, real model)');
   console.log('='.repeat(72));
 
   const courier = await auth('courier1@swift.com');
@@ -102,7 +102,7 @@ async function main() {
     method: 'POST',
     headers: { ...client, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      description: 'Fraud detection probe',
+      description: 'Trajectory anomaly probe',
       pickupAddress: 'probe pickup',
       pickupLat: TARGET_LAT,
       pickupLng: TARGET_LNG,

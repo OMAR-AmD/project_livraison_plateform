@@ -1,5 +1,8 @@
 # SwiftDeliver — Full Project Overview
 
+> **Model v2 (2026-12-13):** the fraud model was retrained with a leak-free
+> run-level split; model metrics in this document are v1. See `ml/MODEL_V2.md`.
+
 > A single, self-contained walkthrough of the whole platform: what it is, why it
 > exists, how every part works, how it is deployed and tested, what the AI
 > actually does, and — honestly — what it does **not** do yet.
@@ -48,7 +51,7 @@ automatic courier dispatch, live GPS tracking, proof-of-delivery, and rating.
 The thing that makes it more than a CRUD exercise is that it runs **two genuine
 AI features inside the running product**:
 
-- a **trajectory fraud detector** — a Random Forest, trained offline in Python,
+- a **trajectory integrity detector** — a Random Forest, trained offline in Python,
   exported as gzipped JSON, and scored *in-process in Java* on every courier GPS
   update;
 - a **retrieval-augmented (RAG) customer assistant** — a local LLM (Ollama) that
@@ -98,7 +101,7 @@ SwiftDeliver answers both inside the product:
 | Business need | Feature that answers it | Where it lives |
 | :--- | :--- | :--- |
 | Trust at the door | **HMAC-sealed proof of delivery** (fresh GPS fix ≤ 500 m, or a handover code), re-verifiable by an admin | `DeliveryProofService`, `AdminDeliveryController#getProof` |
-| Catch implausible trajectories | **Trajectory fraud detector** surfaced as a review badge (decision-support, never automatic punishment) | `TrajectoryFraudService`, `FraudTrailStore`, `RunRule` |
+| Catch implausible trajectories | **Trajectory integrity detector** surfaced as a review badge (decision-support, never automatic punishment) | `TrajectoryFraudService`, `FraudTrailStore`, `RunRule` |
 | Deflect support tickets | **RAG assistant** over the FAQ + the client's own live orders | `ChatService`, `ChatController` |
 | Fair courier metrics | Ratings and revenue that come only from real customer data / captured payments | `DeliveryRepository#getTotalRevenue`, stats endpoints |
 
@@ -132,7 +135,7 @@ graded core rather than an add-on.
 
 ### Admin (`ADMIN`)
 - **Dashboard KPIs**, live **fleet map**, **activity feed**.
-- **AI fraud monitor**: `AI alert` / `AI ok` badges, per-fix score curve, the
+- **AI movement-integrity monitor**: `AI alert` / `AI ok` badges, per-fix score curve, the
   threshold, and explicit disclaimers.
 - **Verify delivery proofs** (re-derive the HMAC).
 - Manage users, manually assign couriers, override status, force-delete orders.
@@ -185,7 +188,7 @@ There is a ready-made **demo dataset** (seed accounts, password `password123`):
         │  delivery/     lifecycle, pricing, payment, dispatch,     │
         │                route optimization, proof-of-delivery      │
         │  notification/ SSE fan-out per connected user             │
-        │  ai/           trajectory fraud detector  +  RAG assistant│
+        │  ai/           trajectory integrity detector  +  RAG assistant│
         │  config/       security, JWT filter, Redis, WebSocket     │
         └───────┬───────────────┬───────────────┬──────────────────┘
                 │               │               │
@@ -205,7 +208,7 @@ There is a ready-made **demo dataset** (seed accounts, password `password123`):
   This keeps clients free of hard-coded hosts and keeps OSRM off the public
   internet.
 - **Two AI components share the `ai/` package but are unrelated.** Only the
-  fraud detector is the claimed innovation; the RAG assistant is a convenience
+  trajectory integrity detector is the claimed innovation; the RAG assistant is a convenience
   feature. Both degrade gracefully so the platform boots without Ollama.
 
 ---
@@ -221,7 +224,7 @@ plateforme-livraison/
 │   │   │   ├── auth/             identity, JWT, rate-limiting
 │   │   │   ├── delivery/         core domain (+ dto/)
 │   │   │   ├── notification/     SSE notifications
-│   │   │   └── ai/               fraud detector + RAG assistant
+│   │   │   └── ai/               trajectory integrity detector + RAG assistant
 │   │   ├── config/               SecurityConfig, JwtAuthenticationFilter,
 │   │   │                         RedisConfig, WebSocketConfig, HealthController,
 │   │   │                         DemoDataSeeder
@@ -256,17 +259,23 @@ plateforme-livraison/
 │   └── benchmark_dispatch.py
 │
 ├── scripts/                      prepare-osrm.sh, render-blueprint checkers,
-│                                 the written defence (.tex → .pdf)
+│                                 the written defence (.tex → .pdf), helpers
+├── docs/                         documentation grouped by section
+│   ├── README.md                 documentation index
+│   ├── GLOSSARY.md               anomaly vs exception vs suspicion vs fraud
+│   ├── ai/                       AI audit one-pager, runbook, benchmark, evidence
+│   ├── architecture/             project overview, system architecture, report
+│   ├── operations/               API reference, demo, deploy, field collection, RAG
+│   ├── project/                  sprints, session reports, conversation export
+│   ├── security/                 security scripts + briefing
+│   ├── presentation/             examiner dossier, revision sheet, proofs
+│   └── reference/                reference PDFs
+├── archive/                      DB snapshots, scratch scripts, coursework (gitignored)
 ├── .github/workflows/ci.yml      CI: backend, frontend, container images
 ├── docker-compose.yml            the full local stack
 ├── render.yaml                   the public-cloud blueprint
 ├── init.sql                      enables the pgvector extension
-├── API_REFERENCE.md              every endpoint
-├── SYSTEM_ARCHITECTURE.md        module map and data flows
-├── DEMO.md                       the demo runbook
-├── DEPLOY.md                     the cloud runbook
-├── SWIFTDELIVER_REPORT.md        the project report (S5 innovation, etc.)
-└── PROJECT_OVERVIEW.md           ← this document
+└── README.md                     entry point + project map
 ```
 
 ---
@@ -340,7 +349,7 @@ endpoints. Because `EventSource` cannot set an `Authorization` header, the strea
 also accepts the JWT as a `?token=` query parameter — the one place a token
 travels in a URL.
 
-### 7.4 `modules/ai/` — fraud detector + assistant
+### 7.4 `modules/ai/` — trajectory integrity + assistant
 
 Two unrelated components share the package:
 
@@ -492,7 +501,7 @@ panel).
 
 ## 10. The two AI features (the innovation)
 
-### 10.1 Trajectory fraud detection (the graded innovation)
+### 10.1 Trajectory anomaly detection (the graded innovation)
 
 **What it is.** A supervised **Random Forest** (60 trees) that scores every
 courier GPS broadcast, turning raw movement into a per-fix risk score and a
@@ -751,7 +760,7 @@ Each exits non-zero on failure, so a regression cannot return quietly.
 
 ### Full rehearsal
 `frontend/rehearse_demo.js` plays the corrected demo order against the running
-stack — security → fresh booking → live tracking → fraud panel (`KEEP=1`) →
+stack — security → fresh booking → live tracking → movement-integrity panel (`KEEP=1`) →
 assistant — driving the **real UI** and the **real scripts**, and timestamps
 every phase. It cleans up its own orders and prints a per-phase timeline.
 
@@ -872,7 +881,7 @@ backend `https://swiftdeliver-backend-j47m.onrender.com`.
 ## 19. Honest limitations
 
 - **Assistant is local-only.** It needs Ollama; the free cloud tier has none, so
-  the cloud widget reports itself unavailable. The fraud detector has no such
+  the cloud widget reports itself unavailable. The trajectory integrity detector has no such
   dependency (pure in-process Java).
 - **Fraud model is trained on synthetic data.** It is presented as
   decision-support with on-screen disclaimers, never as evidentiary proof. The

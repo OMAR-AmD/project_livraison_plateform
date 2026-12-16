@@ -147,7 +147,7 @@ Taux de base à 1 \% de prévalence & précision \textbf{9,2 \%}\\
 \begin{itemize}
   \item Calculer un prix de course : le prix réel vient de \texttt{PricingService}.
   \item Répondre de façon fiable à n'importe quelle question ouverte : le 3B local reste faillible hors FAQ.
-  \item Voir une commande sans commande active : ce soir, les 3 commandes de \texttt{client1} sont \texttt{DELIVERED}.
+  \item Voir une commande sans commande active : le jeu de démo garde une commande active pour \texttt{client1} et une pour \texttt{client2}.
   \item Prendre une décision de fraude : il n'a pas accès aux scores.
 \end{itemize}
 \end{minipage}
@@ -182,7 +182,7 @@ Any-flag du rapport bruité & 130/158, 34/60 & baseline, \bad{pas} la règle liv
 Santé & \texttt{GET /api/v1/health} \(\rightarrow\) \texttt{fraudModel=loaded}, 60 arbres\\
 Inférence directe & \texttt{POST /api/v1/admin/fraud/predict} : normal 0,0308 \(\rightarrow\) false ; sprint 0,9893 \(\rightarrow\) true ; parké 0,9142 \(\rightarrow\) true\\
 RAG & question prix \(\rightarrow\) \texttt{max(15 MAD, ceil(5 $\times$ km))} ; 4 km = 20 MAD\\
-Admin & badge AI alert/AI ok + courbe de score + seuil\\
+Admin & \texttt{DEMO-CLIENT1-NORMAL} \(\rightarrow\) AI ok ; \texttt{DEMO-CLIENT2-FRAUD} \(\rightarrow\) AI alert ; courbe + seuil\\
 \bottomrule
 \end{tabularx}
 \end{center}

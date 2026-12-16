@@ -1,5 +1,9 @@
 # SwiftDeliver — demo runbook
 
+> **Model v2 (2026-12-13):** the model now ships with threshold **0.775** and is
+> trained on OSRM roads with a leak-free run-level split. Model numbers later in
+> this file are v1; see `ml/MODEL_V2.md`.
+
 A solo demo that fits in about ten minutes. Every duration below was measured on
 the local stack during a full rehearsal, not estimated. The ordering is the one
 validated end-to-end by `frontend/rehearse_demo.js` (see "Full rehearsal" below).
@@ -170,7 +174,14 @@ regardless. Verify end-to-end with `node verify_real_gps.js`.
 
 ---
 
-## 5. AI fraud detection (~1.5 min) — the graded innovation
+## 5. AI movement integrity (~1.5 min) — the graded innovation
+
+> **Current audit setup:** `DEMO-CLIENT1-NORMAL` and `DEMO-CLIENT2-FRAUD` are
+> prepared with normal baseline points. Run
+> `node scripts/setup_demo_orders.js --drive` in front of the professor to make
+> the alert appear; refresh the fleet table during the run. The
+> `verify_fraud_panel.js` scenario below is the original three-row verification
+> and would add `PANEL-*` rows.
 
 The courier's own simulation follows the real road, so it is honest by
 construction. A fraudulent trajectory is produced by the scripted probe, which
@@ -213,7 +224,7 @@ alert and the badge.
 Those 0.78/0.896 figures are the **training holdout** and are optimistic: the
 0.82 threshold was selected on the same set, and the training set includes fraud
 rows from it. The defensible number is the noisy holdout at the fixed threshold:
-**0.636/0.443** (see `AI_AUDIT_RUNBOOK.md`).
+**0.636/0.443** (see `docs/ai/AI_AUDIT_RUNBOOK.md`).
 
 ---
 
@@ -227,7 +238,7 @@ Ask, in the chat widget:
   refund over 45 min
 * While a courier broadcasts: *How fast is my courier going and how far is
   he from my drop-off?* → live numbers (speed, metres, position age) from the
-  fraud trail + live position — try it mid-drive, then stop the broadcasts
+  movement trail + live position — try it mid-drive, then stop the broadcasts
   and ask again to hear the honest "no fresh position" instead of invention.
 
 The eight static FAQ topics are answered by a deterministic fast path
@@ -250,7 +261,7 @@ on your machine. Zero cost, no external API.
 | 2 | Security (first) | 2.6 s (two scripts) | ~1 min |
 | 3 | Booking + auto-dispatch | 10.6 s (quote 0.3 s, pay 4.6 s) | ~1.5 min |
 | 4 | Live tracking | 5.7 s (Live 4.7 s after Start) | ~1.5 min |
-| 5 | AI fraud panel | 78.8 s (script 65.8 s + panel) | ~1.5 min |
+| 5 | AI movement-integrity panel | 78.8 s (script 65.8 s + panel) | ~1.5 min |
 | 6 | Assistant | 7.2 s (warm) | ~1 min |
 | | **Total** | **~105 s of actions** | **~8.5 min + talking** |
 

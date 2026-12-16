@@ -289,8 +289,12 @@ courier can recompute it — which is what makes it evidence rather than a check
 Returns `409` when the delivery was never sealed, rather than `200` with
 `verified: false`: an unsealed delivery is not a forged one.
 
+> **Naming (legacy):** the paths below and the `fraud` JSON field keep their
+> original names for compatibility. They mean **trajectory anomaly**, not a
+> fraud finding. See `../GLOSSARY.md`; Phase 2 will rename them.
+
 ### `GET /admin/deliveries/fraud-trails`
-Summaries of every delivery currently present in the Redis fraud trail. One
+Summaries of every delivery currently present in the Redis movement trail (legacy key `fraude:score:*`). One
 request for the fleet table; each summary carries `deliveryId`, `flagged`
 (applying `RunRule`: k=3 consecutive fixes OR one fix ≥0.97), `flaggedFixes`,
 `totalFixes`, `flaggedPercent`, `peakScore`, `lastScore`, `threshold` and
@@ -309,14 +313,14 @@ The eight features are the same ones the live GPS path computes.
 
 ```json
 {
-  "speedMps": 58.56,
-  "accelMps2": 1.89,
-  "distanceToTargetM": 4136.54,
-  "progressRatio": 0.29,
-  "headingChangeDeg": 112.42,
-  "targetBearingErr": 42.85,
-  "stallSeconds": 0.0,
-  "progressRate": 44.66
+  "speedMps": 47.5,
+  "accelMps2": 3.82,
+  "distanceToTargetM": 627.1,
+  "progressRatio": 0.815,
+  "headingChangeDeg": 100.78,
+  "targetBearingErr": 165.3,
+  "stallSeconds": 10.0,
+  "progressRate": -42.06
 }
 ```
 
@@ -324,10 +328,10 @@ Response:
 
 ```json
 {
-  "score": 0.98925,
-  "threshold": 0.82,
+  "score": 0.99567,
+  "threshold": 0.775,
   "fraud": true,
-  "trees": 60,
+  "trees": 120,
   "synthetic": true
 }
 ```

@@ -110,76 +110,99 @@ def angle_diff(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def signed_angle_diff(a, b):
+    """Signed shortest turn from b to a, in degrees."""
+    return (a - b + 180.0) % 360.0 - 180.0
+
+
 # --------------------------------------------------------------------------
 # the simulator
 # --------------------------------------------------------------------------
 def normal_run(target_lat, target_lng):
     """
-    One honest delivery run: a courier driving from somewhere in the city to
-    the target, slowing down as they arrive, with GPS noise and signal dropouts.
+    One honest delivery run: a courier driving a plausible route from 0.9-3.5 km
+    out to the target, with traffic stops, signal dropouts and GPS noise.
+
+    The earlier version started anywhere in the city and turned up to 35 deg plus
+    18 deg of noise on every fix, so its net closing speed was about 1 m/s while
+    its speed read about 6.5 m/s. Honest runs therefore looked like circling, and
+    no feature could separate a loop from honest traffic. This version keeps the
+    route heading within roughly 30 deg of the bearing to the target, which is
+    what makes "moving without progressing" a meaningful signal.
 
     Returns (points, dist_at_start, anomalous_indices). Each point carries the
     time actually elapsed since the previous fix, because a dropped signal means
     the next fix covers two intervals, not one. Computing speed with the nominal
     cadence anyway inflates honest speeds by the number of skipped intervals and
     teaches the model that noise is normal.
-
-    The third value is the set of indices that are actually dishonest. It
-    matters: a fraud run still contains honest driving for most of its length,
-    and labelling the whole run anomalous would demand the model cry wolf on
-    every normal fix.
     """
-    lat = random.uniform(*CITY_LAT)
-    lng = random.uniform(*CITY_LNG)
+    bearing0 = random.uniform(0.0, 360.0)
+    dist0 = random.uniform(900.0, 3500.0)
+    lat = target_lat + (dist0 * math.cos(math.radians(bearing0))) / 111_320.0
+    lng = target_lng + (dist0 * math.sin(math.radians(bearing0))) / (
+        111_320.0 * math.cos(math.radians(target_lat)))
     dist_at_start = max(haversine_m(lat, lng, target_lat, target_lng), 1.0)
 
     points = []
-    speed = random.uniform(4.0, 9.0)
-    prev_bearing = None
+    heading = (bearing_deg(lat, lng, target_lat, target_lng)
+               + random.gauss(0.0, 12.0)) % 360.0
+    cruise = random.uniform(5.0, 14.0)
+    speed = random.uniform(0.0, cruise)
+    stopped = 0
 
-    # Walk towards the target. Each step turns a little towards it, the way a
-    # courier following streets does, rather than beelining.
-    for _ in range(random.randint(28, 70)):
+    for _ in range(90):
         dist = haversine_m(lat, lng, target_lat, target_lng)
-        if dist <= 60.0:
+        if dist <= 50.0:
             break
 
         want = bearing_deg(lat, lng, target_lat, target_lng)
-        if prev_bearing is None:
-            turn = random.uniform(-25.0, 25.0)
-        else:
-            turn = max(-35.0, min(35.0, angle_diff(want, prev_bearing) + random.gauss(0, 18)))
-        prev_bearing = (prev_bearing or want) + turn if prev_bearing is not None else want + turn
-        prev_bearing %= 360.0
+        delta = signed_angle_diff(want, heading)
+        heading = (heading + max(-22.0, min(22.0, delta))
+                   + random.gauss(0.0, 5.0)) % 360.0
+        # Occasional side street, but never more than 60 deg off the target.
+        if random.random() < 0.15:
+            detour = heading + random.choice((-1.0, 1.0)) * random.uniform(20.0, 35.0)
+            if abs(signed_angle_diff(want, detour)) <= 60.0:
+                heading = detour % 360.0
 
-        speed = max(0.0, min(14.5, speed + random.gauss(0, 0.9)))
+        if stopped > 0:
+            speed = 0.0
+            stopped -= 1
+        else:
+            speed = min(cruise, speed + random.uniform(0.8, 2.0))
+            if random.random() < 0.06:
+                # traffic light or loading stop: 10-30 s at zero
+                stopped = random.randint(1, 3)
+                speed = 0.0
 
         # signal dropout: the phone goes quiet, so the fix that follows covers
         # two intervals of elapsed time.
         dropout = random.random() < 0.06
-        elapsed = DT_SECONDS * (2 if dropout else 1)
-        step = speed * elapsed * random.uniform(0.82, 1.15)
+        elapsed = DT_SECONDS * (2.0 if dropout else 1.0)
+        step = speed * elapsed * random.uniform(0.9, 1.08)
 
-        new_lat = lat + (step * math.cos(math.radians(prev_bearing))) / 111_320.0
-        new_lng = lng + (step * math.sin(math.radians(prev_bearing))) / (111_320.0 * math.cos(math.radians(lat)))
+        lat += (step * math.cos(math.radians(heading))) / 111_320.0
+        lng += (step * math.sin(math.radians(heading))) / (
+            111_320.0 * math.cos(math.radians(lat)))
 
         # GPS noise, a few metres, plus a rare larger jump from multipath
-        noise = 6.0 if random.random() > 0.03 else 45.0
-        new_lat += random.gauss(0, noise) / 111_320.0
-        new_lng += random.gauss(0, noise) / (111_320.0 * math.cos(math.radians(lat)))
+        sigma = 45.0 if random.random() < 0.03 else 6.0
+        lat += random.gauss(0.0, sigma) / 111_320.0
+        lng += random.gauss(0.0, sigma) / (111_320.0 * math.cos(math.radians(lat)))
 
         if not dropout:
-            points.append((new_lat, new_lng, speed, elapsed))
-        lat, lng = new_lat, new_lng
+            points.append((lat, lng, speed, elapsed))
 
-    # Arrival: slow to a stop over the last few fixes.
-    for _ in range(random.randint(2, 5)):
-        speed = max(0.0, speed - random.uniform(1.5, 3.0))
-        step = speed * DT_SECONDS
-        bearing = bearing_deg(lat, lng, target_lat, target_lng)
-        lat += (step * math.cos(math.radians(bearing))) / 111_320.0
-        lng += (step * math.sin(math.radians(bearing))) / (111_320.0 * math.cos(math.radians(lat)))
-        points.append((lat, lng, speed, DT_SECONDS))
+    # Arrival: roll to a stop over the last few fixes.
+    if haversine_m(lat, lng, target_lat, target_lng) <= 150.0:
+        for _ in range(random.randint(2, 4)):
+            speed = max(0.0, speed - random.uniform(1.0, 2.5))
+            step = speed * DT_SECONDS
+            bearing = bearing_deg(lat, lng, target_lat, target_lng)
+            lat += (step * math.cos(math.radians(bearing))) / 111_320.0
+            lng += (step * math.sin(math.radians(bearing))) / (
+                111_320.0 * math.cos(math.radians(lat)))
+            points.append((lat, lng, speed, DT_SECONDS))
 
     return points, dist_at_start, set()
 
@@ -238,10 +261,79 @@ def drift_then_vanish_run(target_lat, target_lng):
     return pts[:cut] + parked, d0, bad
 
 
+def loop_run(target_lat, target_lng):
+    """
+    A normal approach, then circling at legal speed far from the target.
+
+    Speed, acceleration and heading all look plausible; only the progress
+    features can fire. The old model never saw this pattern and caught 0/60
+    runs, so it is now part of the training distribution rather than an
+    "unseen" claim.
+    """
+    pts, d0, _ = normal_run(target_lat, target_lng)
+    if len(pts) < 16:
+        return None
+
+    cut = random.randint(8, len(pts) - 8)
+    clat, clng, _, _ = pts[cut]
+    if haversine_m(clat, clng, target_lat, target_lng) < 500.0:
+        return None
+
+    radius = random.uniform(120.0, 260.0)
+    angle = random.uniform(0.0, 360.0)
+    circled = []
+    for _ in range(random.randint(8, 16)):
+        angle = (angle + random.uniform(25.0, 45.0)) % 360.0
+        circled.append((
+            clat + (radius * math.cos(math.radians(angle))) / 111_320.0,
+            clng + (radius * math.sin(math.radians(angle)))
+            / (111_320.0 * math.cos(math.radians(clat))),
+            random.uniform(5.5, 9.5),
+            DT_SECONDS,
+        ))
+
+    bad = set(range(cut, cut + len(circled)))
+    return pts[:cut] + circled, d0, bad
+
+
+def parked_far_run(target_lat, target_lng):
+    """
+    A courier who never leaves the starting area, parks 0.9-3.5 km out for
+    100-200 s, then claims the delivery from the target's vicinity.
+
+    `drift_then_vanish_run` parks wherever the cut lands, which is often close
+    to the target. Without this variant, a courier parked far away scored low
+    because "far and stationary" is also what the first fixes of a new run look
+    like; the long stall is what should separate them.
+    """
+    pts, d0, _ = normal_run(target_lat, target_lng)
+    if len(pts) < 12:
+        return None
+
+    lat, lng, _, _ = pts[0]
+    parked = []
+    for _ in range(random.randint(10, 20)):
+        parked.append((
+            lat + random.gauss(0.0, 3.0) / 111_320.0,
+            lng + random.gauss(0.0, 3.0) / (111_320.0 * math.cos(math.radians(lat))),
+            random.uniform(0.0, 0.5),
+            DT_SECONDS,
+        ))
+    parked.append((
+        target_lat + random.uniform(0.005, 0.02),
+        target_lng + random.uniform(-0.02, 0.02),
+        0.5,
+        DT_SECONDS,
+    ))
+    return parked, d0, set(range(len(parked)))
+
+
 GENERATORS = {
     "teleport": teleport_run,
     "sprint": sprint_run,
     "drift_then_vanish": drift_then_vanish_run,
+    "parked_far": parked_far_run,
+    "loop": loop_run,
 }
 
 

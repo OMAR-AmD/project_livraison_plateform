@@ -1,0 +1,32 @@
+{
+ "note": "Shipped rule audit on OSRM road runs. Synthetic; not field performance. Tuned on seed 111, reported on seed 222 plus 400 fresh honest runs.",
+ "rule": "k=3 consecutive flagged fixes OR single score >= 0.97",
+ "per_fix_threshold": 0.7749999999999999,
+ "high_confidence_threshold": 0.97,
+ "tpr": 0.8163265306122449,
+ "fpr": 0.095,
+ "tpr_counts": "80/98",
+ "fpr_counts": "38/400",
+ "per_kind": {
+  "teleport": {
+   "hit": 22,
+   "runs": 25,
+   "k3_hit": 0
+  },
+  "sprint": {
+   "hit": 21,
+   "runs": 25,
+   "k3_hit": 17
+  },
+  "drift_then_vanish": {
+   "hit": 24,
+   "runs": 25,
+   "k3_hit": 19
+  },
+  "loop": {
+   "hit": 13,
+   "runs": 23,
+   "k3_hit": 13
+  }
+ }
+}

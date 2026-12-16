@@ -40,7 +40,7 @@ function ScoreCurve({ points }) {
         preserveAspectRatio="none"
         className="h-32 w-full"
         role="img"
-        aria-label={`Fraud score over ${points.length} position updates, threshold ${Math.round(threshold * 100)} percent, peak ${Math.round(Math.max(...points.map((p) => p.score)) * 100)} percent`}
+        aria-label={`Trajectory anomaly score over ${points.length} position updates, threshold ${Math.round(threshold * 100)} percent, peak ${Math.round(Math.max(...points.map((p) => p.score)) * 100)} percent`}
       >
         {/* Threshold. Drawn under the data so it never hides a spike. */}
         <line
@@ -185,8 +185,8 @@ export default function FraudTrailModal({ isOpen, onClose, delivery, trail, full
                   evaluated live by the service on every broadcast. It is a
                   reason to look, not proof of wrongdoing: a courier circling
                   a block for lighting looks a lot like a courier stalling, and
-                  the model is deliberately reluctant to call the first one
-                  fraud. Training data is synthetic — no real courier has driven
+                  the model is deliberately reluctant to treat the first one as
+                  suspicious. Training data is synthetic — no real courier has driven
                   this platform long enough to have produced history.
                 </p>
               </>

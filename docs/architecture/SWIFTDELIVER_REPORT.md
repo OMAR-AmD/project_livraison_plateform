@@ -11,7 +11,7 @@ The buyer is a Casablanca dispatch desk. Two problems cost them money every day,
 
 The innovation of S5 is the two AI components that resolve these, inside the running product:
 
-- **Trajectory fraud detection** (supervised Random Forest, loaded at startup, scored in-process in Java). It turns raw GPS broadcasts into a per-fix and per-run risk decision, surfaced to the dispatcher as a review badge. It is decision-support only and never punishes automatically. Against the same noisy-holdout set, the model catches **100% of teleports vs ~10% for the speed-rule baseline**, at a **1.1% false-alarm rate** (inside the 2% budget); stall-then-vanish 59.7% vs 10%. The run-level rule (k=3 consecutive flagged fixes, or one fix ≥ 0.97) is shipped in the badge, not just measured offline.
+- **Trajectory anomaly detection** (supervised Random Forest, loaded at startup, scored in-process in Java). It turns raw GPS broadcasts into a per-fix and per-run risk decision, surfaced to the dispatcher as a review badge. It is decision-support only and never punishes automatically. Against the same noisy-holdout set, the model catches **100% of teleports vs ~10% for the speed-rule baseline**, at a **1.1% false-alarm rate** (inside the 2% budget); stall-then-vanish 59.7% vs 10%. The run-level rule (k=3 consecutive flagged fixes, or one fix ≥ 0.97) is shipped in the badge, not just measured offline.
 - **RAG assistant over FAQ + the client's live orders.** It answers questions grounded in the client's own order rows (status, price, payment) and can cancel the client's own order by exact ID — not a scripted FAQ, a retrieval system over unstructured FAQ text plus structured order data.
 
 **Explicitly baseline, not innovation** (software-engineering hygiene expected of any project): containerization, CI/CD, public hosting, JWT + RBAC, secret management, password hashing, input validation, and the refactor of the legacy code. They are necessary; they are not why a client would choose this product. The HMAC delivery proof is a security primitive that makes the fraud verdict *actionable* (a sealed, re-verifiable record), so it supports the innovation story rather than being it.
@@ -20,7 +20,7 @@ The innovation of S5 is the two AI components that resolve these, inside the run
 
 SwiftDeliver is a self-hosted, zero-cost last-mile delivery platform. It was designed to satisfy industrial engineering constraints (Docker, CI, public hosting) while embedding two genuine AI features inside the running product.
 
-The platform supports three roles (Client, Courier, Admin), real-time tracking, route pricing via OSRM, secure authentication/authorization, and two AI features: a RAG-based customer assistant (local/demo-only) and a supervised ML trajectory fraud detector (cloud-deployable, in-process Java).
+The platform supports three roles (Client, Courier, Admin), real-time tracking, route pricing via OSRM, secure authentication/authorization, and two AI features: a RAG-based customer assistant (local/demo-only) and a supervised ML trajectory integrity detector (cloud-deployable, in-process Java).
 
 - Architecture: Next.js (frontend), Spring Boot (backend), PostgreSQL + pgvector, Redis, OSRM routing.
 - Deployment: Docker Compose (local), Render (public cloud, zero-cost). 
@@ -64,7 +64,7 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 ### 3.3 Admin
 - Auth + role (admin-only endpoints).
 - Dashboard: overview/stats (deliveries, assignments, revenue-related metrics as implemented).
-- Fleet monitor: live view of active trajectories; shows AI fraud badges (AI alert / AI ok), per-fix score curve, threshold, disclaimers (score not proof, synthetic training data). 
+- Fleet monitor: live view of active trajectories; shows AI movement-integrity badges (AI alert / AI ok), per-fix score curve, threshold, disclaimers (score not proof, synthetic training data). 
 - Fraud trails: inspect historical flagged trajectories.
 - User/order management: view/manage users/deliveries as applicable.
 - Proof verification: view/verify HMAC seals (verifiable, persisted).
@@ -80,7 +80,7 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 - Cloud: not cloud-wide (no Ollama on Render) → clients on phone hitting cloud get unavailable response. Works when backend can reach local Ollama (demo/LAN).
 - Demo recording (one take, scripted against the live stack): `swiftdeliver_full_demo.webm` — map booking + payment, handover code shown, courier start/arrive/scan to a codeVerified seal, 5-star rating, admin fleet view, assistant order + refund answers. Watch (unlisted): https://www.youtube.com/watch?v=QY6oAdbI_DA
 
-### 4.2 Trajectory Fraud Detection (ML, in-product)
+### 4.2 Trajectory Anomaly Detection (ML, in-product)
 - Type: supervised Random Forest (60 trees). Trained offline in Python on synthetic plausible/impossible trajectories; exported as gzipped JSON.
 - Runtime: loaded at backend startup, scored in-process in Java (no external paid AI calls).
 - Inputs: sequence of GPS fixes for an order (timestamps/lat/lng), derived features (speed, displacement, heading changes, route plausibility signals).
@@ -97,7 +97,7 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 - **Data**: PostgreSQL (relational), pgvector (FAQ embeddings), Redis (live positions, caching/session-related as configured).
 - **Routing**: OSRM (/route/v1/driving) proxied via Next rewrites; graceful if unreachable.
 - **GPS**: client geolocation API, reverse geocoding via Nominatim (with address truncation + coordinate fallback), stable coordKey to avoid double-geocoding.
-- **Testing/Verification**: Playwright-based verification scripts (verify_*.js/.mjs) covering auth hardening, proofs, GPS modes/pickup, real GPS + wake lock, client map, basemap zoom, fraud panel, handover codes, PWA/offline, full rehearsal (15/15). Mutation-aware checks included. The fraud suites (`verify_fraud_panel.js`, `verify_fraud_live.js`) now also assert the badge's run rule (k=3 consecutive flagged fixes, or a single fix ≥ 0.97) at the fleet summary endpoint the dashboard reads, and `verify_stats.js` asserts an ARRIVED order counts as in-progress and not as completed. `verify_assign_ui` fails its last 2 checks only when live user orders shift dispatch balance onto courier2, making it the "(current)" — correctly non-reselectable per the no-reassign rule; all 8 stacking/behavior checks pass.
+- **Testing/Verification**: Playwright-based verification scripts (verify_*.js/.mjs) covering auth hardening, proofs, GPS modes/pickup, real GPS + wake lock, client map, basemap zoom, movement-integrity panel, handover codes, PWA/offline, full rehearsal (15/15). Mutation-aware checks included. The movement-integrity suites (`verify_fraud_panel.js`, `verify_fraud_live.js`) now also assert the badge's run rule (k=3 consecutive flagged fixes, or a single fix ≥ 0.97) at the fleet summary endpoint the dashboard reads, and `verify_stats.js` asserts an ARRIVED order counts as in-progress and not as completed. `verify_assign_ui` fails its last 2 checks only when live user orders shift dispatch balance onto courier2, making it the "(current)" — correctly non-reselectable per the no-reassign rule; all 8 stacking/behavior checks pass.
 - **CI inventory**: GitHub Actions runs `mvnw package` (backend unit tests: rate limiter, fraud-service parity, fraud store, proof sealing, health) plus the Playwright suites; Render auto-deploys only on green (`checksPass`).
 - **Zero-cost**: no paid APIs/cloud services; all AI local or in-process.
 

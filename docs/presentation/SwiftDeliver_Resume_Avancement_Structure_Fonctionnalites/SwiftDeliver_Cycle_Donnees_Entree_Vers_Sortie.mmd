@@ -1,0 +1,71 @@
+%% SwiftDeliver — cycle de la donnée, de l'entrée à la sortie
+%% Rendu : coller dans https://mermaid.live ou un bloc ```mermaid``` GitHub.
+flowchart LR
+    subgraph E["ENTRÉE"]
+        direction TB
+        E1["Email + mot de passe"]
+        E2["Adresse départ + arrivée"]
+        E3["Colis + adresses + paiement"]
+        E4["Position coursier + commandes"]
+        E5["GPS toutes les ~10 s"]
+        E6["GPS à l'approche"]
+        E7["Code 6 chiffres ou QR"]
+        E8["IDs + GPS + horodatage + code"]
+        E9["Question libre du client"]
+    end
+
+    subgraph T["TRAITEMENT — backend Spring Boot"]
+        direction TB
+        T1["1. Authentification<br/>JWT signé, tokenVersion,<br/>limite de tentatives"]
+        T2["2. PricingService<br/>OSRM puis secours public<br/>15 MAD + 5 MAD/km"]
+        T3["3. DeliveryService<br/>machine à états<br/>PENDING_PAYMENT → PAID"]
+        T4["4. Dispatch DVRP-TW<br/>+ OR-Tools VRP<br/>fenêtre 45 min"]
+        T5["5. Suivi GPS + Random Forest<br/>validation IN_TRANSIT<br/>score de fraude"]
+        T6["6. Contrôle de proximité<br/>≤ 500 m → ARRIVED"]
+        T7["7. Throttle Redis<br/>5 / livraison, 20 / coursier / 15 min<br/>fail-closed → 429"]
+        T8["8. DeliveryProofService<br/>HMAC-SHA256 + prevHash (v2)<br/>tête de chaîne verrouillée"]
+        T9["9. ChatService (RAG)<br/>Ollama llama3.2:3b + pgvector<br/>proposer → confirmer"]
+    end
+
+    subgraph S["SORTIE"]
+        direction TB
+        S1["Jeton JWT + rôle"]
+        S2["Prix, distance, durée"]
+        S3["Commande créée<br/>PENDING → ASSIGNED"]
+        S4["Tournée optimisée<br/>coursier affecté"]
+        S5["Carte live (WebSocket)<br/>+ alerte fraude"]
+        S6["Statut ARRIVED<br/>+ notification"]
+        S7["DELIVERED + preuve<br/>ou refus sans mutation"]
+        S8["Preuve vérifiable<br/>/proof-chain (verifyChain)"]
+        S9["Réponse contextualisée<br/>annulation en 2 temps"]
+    end
+
+    subgraph D["STOCKAGE & SERVICES"]
+        direction LR
+        D1[("PostgreSQL<br/>users, deliveries,<br/>seal_chain_head, tombstones")]
+        D2[("pgvector<br/>FAQ indexée")]
+        D3[("Redis<br/>throttle, rate limit, trails")]
+        D4["OSRM<br/>routes réelles"]
+        D5["Ollama<br/>LLM local"]
+    end
+
+    E1 --> T1 --> S1
+    E2 --> T2 --> S2
+    E3 --> T3 --> S3
+    E4 --> T4 --> S4
+    E5 --> T5 --> S5
+    E6 --> T6 --> S6
+    E7 --> T7 --> S7
+    E8 --> T8 --> S8
+    E9 --> T9 --> S9
+
+    T2 -.-> D4
+    T3 --> D1
+    T4 -.-> D4
+    T5 --> D3
+    T7 --> D3
+    T8 --> D1
+    T9 --> D2
+    T9 -.-> D5
+
+    S8 -. "boucle de rétroaction :<br/>le résultat devient<br/>une nouvelle entrée" .-> E1

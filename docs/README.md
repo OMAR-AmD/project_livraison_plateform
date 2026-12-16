@@ -1,0 +1,87 @@
+# SwiftDeliver — documentation index
+
+Start with the root [`README.md`](../README.md) for the quick tour. This folder
+groups every document by section so each part of the project can be read on its
+own.
+
+## Sections at a glance
+
+| Section | Where | What it covers |
+| :--- | :--- | :--- |
+| **AI / ML** | [`ml/`](../ml/README.md) · [`ai/`](ai/) | Offline training, evaluation reports, the v2 model notes, AI audit material, naming glossary |
+| **Architecture** | [`architecture/`](architecture/) | Whole-platform overview, module map, project report, advancement by section |
+| **Operations** | [`operations/`](operations/) | API reference, demo runbook, deployment, field collection, RAG bundle |
+| **Project history** | [`project/`](project/) | Sprints, session reports, definition of done, conversation export |
+| **Security** | [`security/`](security/) | Security scripts, briefing PDF |
+| **Presentation & reference** | [`presentation/`](presentation/) · [`reference/`](reference/) | Examiner dossier, revision sheets, proof annexes, reference PDFs |
+| **Code sections** | [`backend/`](../backend/README.md) · [`frontend/`](../frontend/README.md) · [`scripts/`](../scripts/README.md) | Spring Boot app, Next.js app, operational scripts |
+| **Archive** | `../archive/` (gitignored) | Old DB snapshots, scratch helper scripts, course material |
+
+---
+
+## AI / ML
+
+The model is a **trajectory integrity model** (movement anomaly scoring), not a
+fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
+
+| File | What it is |
+| :--- | :--- |
+| [`../ml/README.md`](../ml/README.md) | How to run training, evaluation and parity checks |
+| [`../ml/MODEL_V2.md`](../ml/MODEL_V2.md) | Current v2 protocol and the OSRM holdout numbers |
+| [`ai/AI_AUDIT_ONE_PAGER.md`](ai/AI_AUDIT_ONE_PAGER.md) · [`.pdf`](ai/AI_AUDIT_ONE_PAGER.pdf) · [`.tex`](ai/AI_AUDIT_ONE_PAGER.tex) | Two-page defence sheet |
+| [`ai/AI_AUDIT_RUNBOOK.md`](ai/AI_AUDIT_RUNBOOK.md) | Audit Q&A, honest limits, v1 numbers (banner inside) |
+| [`ai/AI_AUDIT_BENCHMARK.md`](ai/AI_AUDIT_BENCHMARK.md) | Why a Random Forest; detector comparison |
+| [`ai/AI_AUDIT_EVIDENCE.md`](ai/AI_AUDIT_EVIDENCE.md) | Captured v1 live evidence |
+| [`GLOSSARY.md`](GLOSSARY.md) | Anomaly vs exception vs suspicion vs fraud; legacy name map |
+
+## Architecture
+
+| File | What it is |
+| :--- | :--- |
+| [`architecture/PROJECT_OVERVIEW.md`](architecture/PROJECT_OVERVIEW.md) | The whole platform in one document |
+| [`architecture/SYSTEM_ARCHITECTURE.md`](architecture/SYSTEM_ARCHITECTURE.md) | Module map, data flows, AI subsystem |
+| [`architecture/SWIFTDELIVER_REPORT.md`](architecture/SWIFTDELIVER_REPORT.md) | Project report (innovation, baseline, limits) |
+| [`architecture/ADVANCEMENT_BY_SECTION.md`](architecture/ADVANCEMENT_BY_SECTION.md) | Framing document mapped to delivered code |
+
+## Operations
+
+| File | What it is |
+| :--- | :--- |
+| [`operations/API_REFERENCE.md`](operations/API_REFERENCE.md) | Every endpoint, request/response shapes, roles |
+| [`operations/DEMO.md`](operations/DEMO.md) | Ten-minute demo runbook |
+| [`operations/DEPLOY.md`](operations/DEPLOY.md) | Public-cloud deployment on a free tier |
+| [`operations/FIELD_COLLECTION.md`](operations/FIELD_COLLECTION.md) | Opt-in field collection runbook (0/150, disabled by default) |
+| [`operations/RAG_FILES.md`](operations/RAG_FILES.md) · [`RAG_FILES.zip`](operations/RAG_FILES.zip) | RAG assistant bundle and explanation |
+
+## Project history
+
+| File | What it was |
+| :--- | :--- |
+| [`project/PROJECT_SUMMARY.md`](project/PROJECT_SUMMARY.md) | Short project summary |
+| [`project/DEFINITION_OF_DONE.md`](project/DEFINITION_OF_DONE.md) | Done rule for sprint tickets |
+| [`project/SPRINT_1_BACKLOG.md`](project/SPRINT_1_BACKLOG.md) · [`SPRINT_1_REVIEW.md`](project/SPRINT_1_REVIEW.md) | Sprint 1 backlog and review |
+| [`project/SESSION_3_REPORT.md`](project/SESSION_3_REPORT.md) · [`SESSION_3_BASELINE_RUN.txt`](project/SESSION_3_BASELINE_RUN.txt) | Session 3 report and baseline transcript |
+| [`project/CONVERSATION_EXPORT_2026-11-03.md`](project/CONVERSATION_EXPORT_2026-11-03.md) | Historical working conversation |
+
+## Security
+
+| File | What it is |
+| :--- | :--- |
+| [`security/SECURITY_SCRIPT.md`](security/SECURITY_SCRIPT.md) · [`SECURITY_SCRIPT_STRUCTURED.md`](security/SECURITY_SCRIPT_STRUCTURED.md) | Security presentation scripts |
+| `security/Briefing sécurité — SwiftDeliver.pdf` | Security briefing |
+
+## Presentation & reference
+
+| Path | What it is |
+| :--- | :--- |
+| [`presentation/SwiftDeliver_Resume_Avancement_Structure_Fonctionnalites/`](presentation/SwiftDeliver_Resume_Avancement_Structure_Fonctionnalites/) | Examiner dossier, revision sheet, deep guide, hardening proofs (`preuves/`) |
+| [`reference/en.pdf`](reference/en.pdf) · [`reference/fr.pdf`](reference/fr.pdf) | Reference PDFs kept for the project |
+
+---
+
+## Legacy names
+
+The UI and docs were renamed to *trajectory integrity / movement anomaly*; the
+API fields (`fraud`, `/admin/fraud/*`), Java classes (`TrajectoryFraudService`,
+`FraudTrailStore`) and DB column keep their original names for compatibility.
+The mapping is in [`GLOSSARY.md`](GLOSSARY.md).

@@ -88,12 +88,12 @@ endpoints. `EventSource` cannot set an `Authorization` header, so the stream
 also accepts the JWT as a `?token=` query parameter — the one place a token
 travels in a URL.
 
-### 2.4 `modules/ai/` — the trajectory fraud detector and the RAG assistant
+### 2.4 `modules/ai/` — the trajectory integrity detector and the RAG assistant
 
 Two unrelated components share this package. Only the first is the innovation
 claimed in the written defence; the second is a convenience feature.
 
-**Trajectory fraud detector (the innovation).**
+**Trajectory integrity detector (the innovation).**
 
 | Class | Role |
 | :--- | :--- |

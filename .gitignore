@@ -299,3 +299,6 @@ ml/trajectory_iforest_parity.json
 
 # Editor / AI tool settings
 .cursor/
+
+# Local archive: DB snapshots, scratch helpers, course material
+archive/

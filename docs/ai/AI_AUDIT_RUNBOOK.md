@@ -1,5 +1,12 @@
 # AI Audit Runbook — SwiftDeliver
 
+> **Modèle v2 (2026-12-13) :** le seuil livré est désormais **0,775**, pas 0,82,
+> et l'entraînement se fait sur routes OSRM avec un split run-level. Tous les
+> chiffres ci-dessous sont v1 ; voir `ml/MODEL_V2.md`.
+>
+> **Nommage :** le modèle détecte des **anomalies de trajectoire**, pas une
+> fraude. Voir `../GLOSSARY.md`.
+
 **Préparation pour :** validation technique IA/ML avec Pr. Hatim LECHGAR  
 **Date de préparation :** 2026-11-18  
 **Nature :** prototype académique, aide à la décision, pas un système validé terrain.
@@ -272,7 +279,7 @@ Réponse attendue : `max(15 MAD, ceil(5 × distance in km))`, 15 MAD est un plan
 
 Le fast-path FAQ déterministe répond aux 8 sujets statiques ; le script `python scripts/rag_regression.py` passe **15/15** (`scripts/rag_regression_report.json`). Le LLM/RAG reste pour les commandes spécifiques.
 
-Pour une question de commande spécifique, utiliser une commande active : les 3 commandes de `client1` sont `DELIVERED` ce soir. Le test unitaire vérifie qu'une question contenant un UUID n'est **pas** interceptée par le fast-path.
+Pour une question de commande spécifique, `client1` a une commande active `DEMO-CLIENT1-NORMAL` (`IN_TRANSIT`). Après le live drive, elle contient les points de télémétrie. Le test unitaire vérifie qu'une question contenant un UUID n'est **pas** interceptée par le fast-path.
 
 **Message :** « Les 8 sujets FAQ sont répondus en code pour éviter les erreurs du 3B ; le LLM/RAG sert aux commandes spécifiques. Le prix est calculé par `PricingService`, pas par le LLM. »
 
@@ -288,7 +295,13 @@ Si on demande la règle livrée en live, `python ml/measure_or_clause.py` prend 
 
 ### Étape 5 — interface admin (optionnel, 1–2 min)
 
-Si le temps le permet : `KEEP=1 node verify_fraud_panel.js` (~75 s) puis badge **AI alert** / **AI ok** et courbe de score. Sinon, montrer une capture ou le rapport.
+Pour montrer **comment** la détection se fait, ne commence pas par la ligne déjà alertée.
+
+**Avant l'audit** : `node scripts/setup_demo_orders.js --prepare` → deux commandes propres, aucun badge AI.
+
+**Pendant l'audit** : `node scripts/setup_demo_orders.js --drive` (~60 s). Le script envoie les points un par un, affiche les scores, et le badge `DEMO-CLIENT2-FRAUD` passe **AI alert** après **3 points frauduleux consécutifs**. Rafraîchis `/dashboard/deliveries` pendant l'exécution.
+
+Ne relance pas `verify_fraud_panel.js` : il ajouterait 3 lignes `PANEL-*` et brouillerait le jeu à deux commandes.
 
 ### Étape 6 — limites (1 min)
 
@@ -332,9 +345,11 @@ Annoncer soi-même : synthétique, 0 terrain, loop faible, seuil 0,82 optimiste,
 | `backend/.../ai/FaqPolicyAnswererTest.java` | 3 tests, 15 questions + cas commande spécifique |
 | `scripts/rag_regression.py` | régression live 15 questions |
 | `scripts/rag_regression_report.json` | 15/15, réponses enregistrées |
+| `scripts/setup_demo_orders.js` | reset contrôlé : client1 normale + client2 frauduleuse |
 | `AI_AUDIT_EVIDENCE.md` | sorties réelles de ce soir, fallback si le live casse |
 | `AI_AUDIT_ONE_PAGER.pdf` | fiche de soutenance **2 pages A4** (version imprimable) |
 | `AI_AUDIT_ONE_PAGER.md` / `.tex` | sources Markdown et LaTeX de la fiche |
+| `AI_AUDIT_BENCHMARK.md` | benchmark RF vs règle de vitesse, Isolation Forest, régression logistique |
 
 ---
 

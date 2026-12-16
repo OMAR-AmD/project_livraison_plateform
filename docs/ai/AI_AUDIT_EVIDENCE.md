@@ -1,5 +1,9 @@
 # AI Audit Evidence — SwiftDeliver
 
+> **Historical record (v1 model).** The model was retrained on 2026-12-13 with a
+> leak-free run-level split; see `ml/MODEL_V2.md`. The scores below are preserved
+> as evidence of the v1 demo, not as current numbers.
+
 **Captured:** 2026-11-18 21:57 UTC (local evening)  
 **Purpose:** fallback record if the live demo fails. The live stack was healthy
 when this file was written; the JSON reports and Surefire reports are the
@@ -124,9 +128,28 @@ rule. The shipped rule is `RunRule.java` / `measure_or_clause.py`.
 
 ## 6. Demo database
 
+After the controlled cleanup and `--prepare`:
+
 ```text
-admin=8 client1=3 courier1=3
+admin=2 client1=1 client2=1 courier1=2
 ```
+
+**Before the live drive** — both orders are clean, no alert:
+
+| Order | Client | Status | AI |
+|---|---|---|---|
+| `DEMO-CLIENT1-NORMAL` (`2b61e7f6…`) | client1 | `IN_TRANSIT` | **AI ok** — `flagged=false`, 2 fixes, peak **0.0364** |
+| `DEMO-CLIENT2-FRAUD` (`6e57d4a4…`) | client2 | `IN_TRANSIT` | **AI ok** — `flagged=false`, 2 fixes, peak **0.0803** |
+
+**During `--drive`** — the same orders receive six more fixes:
+
+- normal: score stays low, final peak **0.3506**, `flagged=false`;
+- fraud: scores **0.9551 → 0.9659 → 0.8422**, three consecutive flagged fixes, so the run rule fires → **AI alert**, final peak **0.9659**, `flagged=true`.
+
+Both end with **8 fixes**. The client1 order is used for RAG/FAQ; after the
+live drive it carries telemetry. The price answer is the deterministic fast
+path. This is the sequence to show: **the badge appears during the drive**, not
+before it.
 
 ## 7. Reproduce
 

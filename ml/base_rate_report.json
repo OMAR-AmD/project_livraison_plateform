@@ -1,25 +1,26 @@
 {
  "note": "Algebraic base-rate projection for the shipped k=3 OR >=0.97 rule. Synthetic, disjoint seed sets; not field performance.",
  "rule": "k=3 consecutive flagged fixes OR single score >= 0.97",
- "tpr": 0.7244897959183674,
- "fpr": 0.0725,
- "tpr_counts": "71/98",
- "fpr_counts": "29/400",
+ "source_report": "run_rule_report.json",
+ "tpr": 0.8163265306122449,
+ "fpr": 0.095,
+ "tpr_counts": "80/98",
+ "fpr_counts": "38/400",
  "rows": [
   {
    "prevalence": 0.01,
-   "precision": 0.09168447626857096,
-   "false_positives_per_true_positive": 9.906971830985915
+   "precision": 0.07986502810250677,
+   "false_positives_per_true_positive": 11.521125
   },
   {
    "prevalence": 0.05,
-   "precision": 0.34466855991650286,
-   "false_positives_per_true_positive": 1.9013380281690138
+   "precision": 0.31141733816030215,
+   "false_positives_per_true_positive": 2.211124999999999
   },
   {
    "prevalence": 0.2,
-   "precision": 0.7141420237376785,
-   "false_positives_per_true_positive": 0.4002816901408451
+   "precision": 0.6823609689525759,
+   "false_positives_per_true_positive": 0.46549999999999997
   }
  ]
 }

@@ -11,10 +11,15 @@ RUN
     python ml/measure_or_clause.py
 """
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 from audit_k3 import run_flagged
 from evaluate_noisy import NOISY_GENERATORS
+
+REPORT_PATH = Path(__file__).resolve().parent / "run_rule_report.json"
 
 
 def or_flagged(flags, k, t, scores):
@@ -74,15 +79,17 @@ def main():
     print(f"\n  reporting with T={T} (test seeds, then 400 fresh honest runs):")
     test = scored_runs(222, 25, 40)
     print("  test seeds, per pattern (combined vs k=3-only):")
+    per_kind = {}
     for kind in list(NOISY_GENERATORS):
         items = [(f, sc) for k, f, sc in test if k == kind]
         hit = sum(1 for f, sc in items if or_flagged(f, 3, T, sc))
         k3 = sum(1 for f, sc in items if run_flagged(f, 3))
+        per_kind[kind] = {"hit": hit, "runs": len(items), "k3_hit": k3}
         print(f"    {kind:<18} combined {hit}/{len(items)} ({hit / len(items):.0%})"
               f"   k=3-only {k3}/{len(items)}")
     fraud = [(f, sc) for k, f, sc in test if k != "normal"]
-    print(f"    {'ALL FRAUD':<18} combined "
-          f"{sum(1 for f, sc in fraud if or_flagged(f, 3, T, sc))}/{len(fraud)}")
+    fraud_hit = sum(1 for f, sc in fraud if or_flagged(f, 3, T, sc))
+    print(f"    {'ALL FRAUD':<18} combined {fraud_hit}/{len(fraud)}")
     print("  big honest set, new seeds (400 road runs):")
     random.seed(777)
     np.random.seed(777)
@@ -96,6 +103,21 @@ def main():
         n += 1
         fp += 1 if or_flagged([s >= thr for s in sc], 3, T, sc) else 0
     print(f"    honest flagged under combined rule: {fp}/{n} ({fp / n:.2%})")
+
+    REPORT_PATH.write_text(json.dumps({
+        "note": ("Shipped rule audit on OSRM road runs. Synthetic; not field "
+                 "performance. Tuned on seed 111, reported on seed 222 plus 400 "
+                 "fresh honest runs."),
+        "rule": "k=3 consecutive flagged fixes OR single score >= 0.97",
+        "per_fix_threshold": thr,
+        "high_confidence_threshold": T,
+        "tpr": fraud_hit / len(fraud) if fraud else 0.0,
+        "fpr": fp / n if n else 0.0,
+        "tpr_counts": f"{fraud_hit}/{len(fraud)}",
+        "fpr_counts": f"{fp}/{n}",
+        "per_kind": per_kind,
+    }, indent=1), encoding="utf-8")
+    print(f"  report: {REPORT_PATH.name}")
     print("\ndone.")
 
 

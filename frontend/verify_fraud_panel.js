@@ -1,5 +1,5 @@
 /**
- * Is the fraud detection actually visible in the product?
+ * Is the movement-integrity signal actually visible in the product?
  *
  * WHAT THIS CHECKS
  * verify_fraud_live.js proves the model fires on real position updates. This
@@ -181,7 +181,7 @@ async function driveScenarios(courier, honestId, fraudId, fixCount) {
 
 async function main() {
   console.log('='.repeat(72));
-  console.log('Fraud panel check (real trajectories, real dashboard)');
+  console.log('Movement-integrity panel check (real trajectories, real dashboard)');
   console.log('='.repeat(72));
 
   const client = await auth('client1@swift.com');

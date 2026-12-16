@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SwiftDeliver — dossier de présentation</title>
+<style>
+  :root{
+    --navy:#14324f;
+    --teal:#0b6e6e;
+    --ink:#1d2733;
+    --muted:#5b6875;
+    --line:#d7dee5;
+    --soft:#f3f6f8;
+    --warn:#fff6e5;
+    --proof:#eef7f2;
+  }
+  @page{
+    size:A4;
+    margin:17mm 17mm 18mm 17mm;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    color:var(--ink);
+    font-size:10.4pt;
+    line-height:1.48;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  h1,h2,h3,h4{color:var(--navy);line-height:1.2;margin:0;}
+  h1{font-size:21pt;margin:0 0 3mm;padding-bottom:2.5mm;border-bottom:2px solid var(--teal);}
+  h2{font-size:14.2pt;margin:7mm 0 2.5mm;}
+  h3{font-size:11.4pt;margin:5mm 0 1.5mm;}
+  p{margin:0 0 2.6mm;}
+  ul,ol{margin:0 0 2.8mm 5mm;padding:0;}
+  li{margin:0 0 1.2mm;}
+  strong{color:var(--navy);}
+  em{color:var(--muted);}
+  code{
+    font-family:Consolas,"Cascadia Mono",monospace;
+    font-size:9pt;
+    background:#eef2f5;
+    padding:0.3mm 1.2mm;
+    border-radius:2px;
+  }
+  pre{
+    font-family:Consolas,"Cascadia Mono",monospace;
+    font-size:8.6pt;
+    line-height:1.38;
+    background:#f6f8fa;
+    border:1px solid var(--line);
+    border-left:3px solid var(--teal);
+    padding:3mm 4mm;
+    margin:0 0 3mm;
+    white-space:pre-wrap;
+    page-break-inside:avoid;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:0 0 4mm;
+    font-size:9.3pt;
+    page-break-inside:auto;
+  }
+  thead{display:table-header-group;}
+  p,li{orphans:3;widows:3;}
+  h1,h2,h3{page-break-after:avoid;}
+  th,td{
+    border:1px solid var(--line);
+    padding:1.8mm 2.2mm;
+    vertical-align:top;
+    text-align:left;
+  }
+  th{background:var(--soft);color:var(--navy);font-weight:600;}
+  tr{page-break-inside:avoid;}
+  .cover{
+    min-height:245mm;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    page-break-after:always;
+  }
+  .cover .kicker{
+    color:var(--teal);
+    font-size:9.5pt;
+    font-weight:700;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+  }
+  .cover h1{
+    border:none;
+    font-size:34pt;
+    letter-spacing:-0.6px;
+    margin:4mm 0 2mm;
+    padding:0;
+  }
+  .cover .subtitle{
+    font-size:15pt;
+    color:var(--navy);
+    margin:0 0 2mm;
+  }
+  .cover .place{
+    font-size:11pt;
+    color:var(--muted);
+    margin:0;
+  }
+  .cover .rule{
+    height:4px;
+    width:38mm;
+    background:var(--teal);
+    margin:8mm 0;
+  }
+  .cover .abstract{
+    font-size:11.4pt;
+    max-width:150mm;
+    color:var(--ink);
+  }
+  .cover .metrics{
+    display:flex;
+    gap:7mm;
+    margin:10mm 0;
+  }
+  .cover .metric{
+    flex:1;
+    border-top:2px solid var(--teal);
+    padding-top:3mm;
+  }
+  .cover .metric b{
+    display:block;
+    font-size:17pt;
+    color:var(--navy);
+  }
+  .cover .metric span{
+    font-size:8.8pt;
+    color:var(--muted);
+  }
+  .cover .meta{
+    font-size:9.2pt;
+    color:var(--muted);
+    border-top:1px solid var(--line);
+    padding-top:4mm;
+  }
+  .lead{
+    font-size:11.2pt;
+    color:var(--navy);
+    border-left:3px solid var(--teal);
+    padding-left:4mm;
+    margin:0 0 5mm;
+  }
+  .note,.warning,.proof{
+    padding:3.2mm 4mm;
+    margin:0 0 4mm;
+    page-break-inside:avoid;
+    border-radius:1mm;
+  }
+  .note{background:var(--soft);border-left:3px solid var(--navy);}
+  .warning{background:var(--warn);border-left:3px solid #b7791f;}
+  .proof{background:var(--proof);border-left:3px solid var(--teal);}
+  .note p:last-child,.warning p:last-child,.proof p:last-child{margin-bottom:0;}
+  .small{font-size:8.8pt;color:var(--muted);}
+  .diagram{
+    font-family:Consolas,"Cascadia Mono",monospace;
+    font-size:8.8pt;
+    line-height:1.42;
+    background:#fbfcfd;
+    border:1px solid var(--line);
+    padding:4mm;
+    margin:0 0 4mm;
+    white-space:pre-wrap;
+    page-break-inside:avoid;
+  }
+  .two-col{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:5mm;
+    margin:0 0 4mm;
+  }
+  .two-col > div{
+    border:1px solid var(--line);
+    padding:3mm 4mm;
+    background:#fbfcfd;
+  }
+  .two-col h3{margin-top:0;}
+  figure{
+    margin:0;
+    page-break-before:always;
+    text-align:center;
+  }
+  figure img{
+    max-width:100%;
+    max-height:225mm;
+    object-fit:contain;
+  }
+  figcaption{
+    font-size:9pt;
+    color:var(--muted);
+    margin-top:3mm;
+  }
+  .page-break{page-break-before:always;}
+  .keep{page-break-inside:avoid;}
+  .toc{
+    columns:2;
+    column-gap:10mm;
+    font-size:9.5pt;
+    margin:0 0 5mm;
+  }
+  .toc div{
+    break-inside:avoid;
+    padding:0.8mm 0;
+    border-bottom:1px dotted var(--line);
+  }
+  .toc b{color:var(--teal);display:inline-block;width:7mm;}
+  .tag{
+    display:inline-block;
+    font-size:8pt;
+    font-weight:700;
+    color:var(--teal);
+    background:#e6f2f2;
+    padding:0.5mm 2mm;
+    border-radius:2mm;
+    margin-right:2mm;
+  }
+  @media screen{
+    body{background:#e9edf1;padding:10mm;}
+    .cover,.section{background:#fff;max-width:210mm;margin:0 auto 8mm;padding:17mm;box-shadow:0 2px 10px rgba(0,0,0,.08);}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= COUVERTURE ================= -->
+<div class="cover">
+  <div>
+    <div class="kicker">Dossier de présentation technique</div>
+    <h1>SwiftDeliver</h1>
+    <p class="subtitle">Plateforme de livraison du dernier kilomètre — Casablanca</p>
+    <p class="place">Next.js · Spring Boot · PostgreSQL · Redis · OSRM · OR-Tools</p>
+    <div class="rule"></div>
+    <p class="abstract">
+      Un prototype avancé qui couvre la commande, le paiement simulé, le dispatch,
+      le suivi GPS, la remise et la preuve cryptographique. Ce dossier présente
+      l'architecture, les choix techniques, les preuves et les limites — sans
+      masquer ce qui reste à faire.
+    </p>
+    <div class="metrics">
+      <div class="metric"><b>183</b><span>tests backend, 0 échec</span></div>
+      <div class="metric"><b>13/13</b><span>chaîne de scellés, en live</span></div>
+      <div class="metric"><b>5/5</b><span>discipline de l'assistant</span></div>
+    </div>
+  </div>
+  <div class="meta">
+    <strong>Document de synthèse — 21 octobre 2026</strong><br>
+    Dépôt : <code>plateforme-livraison-feature-ui-fixes-and-revenue-logic</code><br>
+    Branche : <code>main</code> · Java 17 · Spring Boot 3.4.1 · Next.js 14
+  </div>
+</div>
+
+<!-- ================= SOMMAIRE ================= -->
+<div class="section">
+  <h1>Sommaire</h1>
+  <div class="toc">
+    <div><b>1</b> Le projet en bref</div>
+    <div><b>2</b> Trois utilisateurs, trois expériences</div>
+    <div><b>3</b> Architecture</div>
+    <div><b>4</b> Le parcours d'une livraison</div>
+    <div><b>5</b> Les choix techniques</div>
+    <div><b>6</b> Sécurité et intégrité</div>
+    <div><b>7</b> Preuves</div>
+    <div><b>8</b> Limites et prochaines étapes</div>
+    <div><b>9</b> Glossaire</div>
+    <div><b>10</b> Démonstration possible</div>
+  </div>
+
+  <div class="note">
+    <p><strong>Comment lire ce dossier.</strong> Chaque section répond à une question
+    simple : quel problème, quelle décision, comment c'est construit, et qu'est-ce qui
+    le prouve. Les chiffres sont ceux du dépôt au 21 octobre 2026. Quand une limite
+    existe, elle est écrite explicitement.</p>
+  </div>
+</div>
+
+<!-- ================= 1 ================= -->
+<div class="section">
+  <h1>1. Le projet en bref</h1>
+
+  <p class="lead">
+    SwiftDeliver organise une livraison de bout en bout : le client obtient un prix,
+    commande, paie et suit son colis ; le coursier reçoit une tournée optimisée et
+    prouve la remise ; l'administrateur supervise la flotte, les preuves et les
+    anomalies.
+  </p>
+
+  <p>
+    Le point de départ est un problème concret de dernier kilomètre à Casablanca :
+    le client ne sait pas combien il paie ni quand il sera livré, le coursier enchaîne
+    les arrêts sans ordre clair, et l'administrateur n'a aucune preuve fiable qu'une
+    livraison a bien eu lieu. Le projet répond à ces trois manques avec une même
+    règle : <strong>le serveur est la seule autorité</strong>. Le navigateur affiche,
+    il ne décide ni du prix, ni des droits, ni du statut.
+  </p>
+
+  <h2>Ce qui est réellement livré</h2>
+  <table>
+    <tr><th style="width:26%">Domaine</th><th>État</th><th style="width:34%">Preuve / remarque</th></tr>
+    <tr><td>Comptes et rôles</td><td>Livré</td><td>JWT, <code>tokenVersion</code>, BCrypt, routes par rôle</td></tr>
+    <tr><td>Devis et commande</td><td>Livré</td><td>OSRM, prix serveur, plafond 45 min</td></tr>
+    <tr><td>Paiement</td><td>Livré, <strong>simulé</strong></td><td>Aucun prestataire réel ; <code>PATCH /pay</code></td></tr>
+    <tr><td>Dispatch et tournée</td><td>Livré</td><td>DVRP-TW à la capture, OR-Tools, <code>isServed</code></td></tr>
+    <tr><td>Suivi GPS</td><td>Livré</td><td>Redis 30 s, cartes en polling 2 s, scoring fraude</td></tr>
+    <tr><td>Remise et preuve</td><td>Livré</td><td>Code 6 chiffres, HMAC chaîné, tombstones</td></tr>
+    <tr><td>Assistant IA</td><td>Livré</td><td>RAG local, 3 outils, annulation en deux temps</td></tr>
+    <tr><td>Administration</td><td>Livré</td><td>Flotte, preuves, fraude, revenu, activités</td></tr>
+    <tr><td>PWA</td><td>Livré</td><td>Installation, page hors ligne</td></tr>
+  </table>
+
+  <div class="warning">
+    <p><strong>Ce qui est simulé ou volontairement limité.</strong> Le paiement ne
+    passe par aucun PSP. Le modèle de fraude est entraîné sur des données
+    <em>synthétiques</em>. Le dernier scellé de la chaîne peut être supprimé sans être
+    détecté. Ces trois points sont détaillés en section 8.</p>
+  </div>
+
+  <h2>La philosophie du projet</h2>
+  <p>
+    Le projet a progressé par <strong>fermeture de failles</strong>, pas par ajout
+    d'écrans. Chaque correctif part d'un scénario réel : un code de remise devinable,
+    deux scellés concurrents qui forment deux branches, un modèle qui annule une
+    commande non demandée, un prix différent entre l'écran et la base. Chaque fois,
+    la réponse est la même : une règle serveur, un test qui échoue si la faille
+    revient, et une preuve live quand le test ne suffit pas.
+  </p>
+</div>
+
+<!-- ================= 2 ================= -->
+<div class="section">
+  <h1>2. Trois utilisateurs, trois expériences</h1>
+
+  <table>
+    <tr><th style="width:18%">Rôle</th><th>Ce qu'il voit</th><th style="width:36%">Ce qu'il peut faire</th></tr>
+    <tr>
+      <td><strong>Client</strong></td>
+      <td>Prix, statut, carte, code de remise, historique</td>
+      <td>Demander un devis, commander, payer (simulation), suivre, annuler si
+      <code>PENDING</code>, noter après livraison, supprimer une commande close</td>
+    </tr>
+    <tr>
+      <td><strong>Coursier</strong></td>
+      <td>Tournée assignée, ordre des arrêts, statut, code à scanner</td>
+      <td>Démarrer, envoyer sa position, marquer l'arrivée, saisir le code, livrer,
+      optimiser sa tournée</td>
+    </tr>
+    <tr>
+      <td><strong>Admin</strong></td>
+      <td>Flotte, toutes les commandes, preuves, alertes de fraude, revenu</td>
+      <td>Affecter ou désaffecter, changer un statut, consulter la chaîne, supprimer,
+      superviser les utilisateurs</td>
+    </tr>
+  </table>
+
+  <p>
+    La séparation est visible dans l'interface, mais elle est surtout appliquée par
+    le backend. Un client ne peut pas lire la commande d'un autre en changeant l'UUID
+    dans l'URL : le service vérifie la propriété à chaque appel. Un coursier ne peut
+    pas clôturer une commande qui ne lui est pas affectée. Un administrateur a des
+    pouvoirs étendus ; les événements principaux sont visibles dans le flux d'activité
+    admin, mais ce flux n'est pas un journal d'audit complet.
+  </p>
+
+  <div class="note">
+    <p><strong>Pourquoi trois expériences plutôt que trois applications ?</strong>
+    Le même domaine métier, les mêmes transitions et la même preuve sont partagés.
+    Trois interfaces spécialisées évitent de dupliquer les règles et de les faire
+    diverger.</p>
+  </div>
+</div>
+
+<!-- ================= 3 ================= -->
+<div class="section">
+  <h1>3. Architecture</h1>
+
+  <div class="diagram">Navigateur / téléphone
+        │  HTTPS + JSON (REST)  ·  SSE pour le badge
+        ▼
+┌──────────────────────────────────────────────────────────┐
+│ Next.js 14 — App Router                                  │
+│  pages : login, dashboard, deliveries, notifications     │
+│  composants : cartes Leaflet, chat, preuve, PWA          │
+│  aucun secret · aucun prix authoritative                 │
+└───────────────────────────┬──────────────────────────────┘
+                            │ REST + SSE
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│ Spring Boot 3.4.1 — Java 17                              │
+│  config : Security, JWT, WebSocket, Redis, secrets       │
+│  modules : auth │ delivery │ ai │ notification           │
+│  règles : prix, dispatch, statuts, preuves, throttle     │
+└───────┬───────────────┬───────────────┬──────────────────┘
+        │               │               │
+        ▼               ▼               ▼
+  PostgreSQL 15      Redis 7         OSRM / Ollama
+  vérité durable     cache + TTL     routes / LLM local
+  + pgvector</div>
+
+  <p>
+    Le backend est un <strong>monolithe modulaire</strong> : une seule application
+    déployable, découpée en modules aux frontières claires. Ce choix évite les
+    transactions distribuées, la latence réseau interne et la coordination de
+    plusieurs services pour un projet solo. Le prix à payer est qu'on ne scale pas
+    un module isolé ; à cette échelle, c'est acceptable.
+  </p>
+
+  <h2>Où vivent les données</h2>
+  <table>
+    <tr><th style="width:30%">Donnée</th><th style="width:25%">Stockage</th><th>Durée de vie / panne</th></tr>
+    <tr><td>Comptes, commandes, notifications</td><td>PostgreSQL</td><td>Persistante ; sans elle, l'application ne peut plus lire ni écrire</td></tr>
+    <tr><td>Scellés, tête de chaîne, tombstones</td><td>PostgreSQL</td><td>Persistante ; le scellement échoue si la base tombe</td></tr>
+    <tr><td>Positions live</td><td>Redis</td><td><strong>30 s</strong> ; absente si Redis tombe, les listes restent lisibles</td></tr>
+    <tr><td>Compteurs de throttle</td><td>Redis</td><td><strong>15 min</strong> ; <strong>fail-closed</strong> si Redis tombe</td></tr>
+    <tr><td>Traces de fraude</td><td>Redis</td><td><strong>6 h</strong>, 120 points max</td></tr>
+    <tr><td>Propositions d'annulation</td><td>Mémoire JVM</td><td><strong>10 min</strong> ; perdues au redémarrage</td></tr>
+    <tr><td>FAQ vectorisée</td><td>PostgreSQL + pgvector</td><td>Reconstruite au démarrage</td></tr>
+    <tr><td>Modèle de fraude</td><td>Classpath (JSON gz)</td><td>Chargé au boot ; absent = boot refusé</td></tr>
+  </table>
+
+  <p>
+    La règle est simple : <strong>PostgreSQL est la vérité, Redis est un
+    accélérateur</strong>. La seule exception volontaire est le throttle du code de
+    remise, qui préfère refuser une tentative plutôt que laisser deviner quand Redis
+    est indisponible.
+  </p>
+
+  <h2>Le temps réel, sans exagération</h2>
+  <p>
+    Le backend publie les positions sur un canal STOMP et pousse les notifications
+    en SSE. Dans l'interface livrée, les cartes client et admin <strong>interrogent
+    l'API toutes les 2 secondes</strong> ; le SSE sert au badge de notifications.
+    C'est un choix assumé : plus simple derrière un proxy, sans gestion de
+    reconnexion WebSocket. La capacité STOMP existe côté serveur, mais elle n'est pas
+    branchée dans l'UI actuelle.
+  </p>
+</div>
+
+<!-- ================= 4 ================= -->
+<div class="section">
+  <h1>4. Le parcours d'une livraison</h1>
+
+  <p>
+    Chaque étape a une entrée, une décision serveur et une sortie. C'est ce parcours
+    qui relie l'interface, la base, les cartes et la preuve.
+  </p>
+
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:19%">Étape</th><th>Décision serveur</th><th style="width:27%">Sortie</th></tr>
+    <tr><td>1</td><td><strong>Connexion</strong></td><td>Vérifie le mot de passe BCrypt, émet un JWT avec <code>tv</code> (version de jeton)</td><td>Jeton 24 h ; un logout invalide tous les anciens jetons</td></tr>
+    <tr><td>2</td><td><strong>Devis</strong></td><td>OSRM → distance et durée ; facteur 1,4 en pointe ; <code>max(15, ceil(km × 5))</code></td><td>Prix, distance, durée ; <strong>503</strong> si OSRM est indisponible</td></tr>
+    <tr><td>3</td><td><strong>Création</strong></td><td>Recalcule le prix, ignore celui du client, refuse au-delà de 45 min</td><td><code>PENDING_PAYMENT</code>, aucun coursier occupé</td></tr>
+    <tr><td>4</td><td><strong>Paiement</strong></td><td>Vérifie le propriétaire et l'état, passe à <code>PAID</code>, puis lance le dispatch</td><td><code>PAID</code> ; la commande peut rester <code>PENDING</code> si aucun coursier</td></tr>
+    <tr><td>5</td><td><strong>Dispatch</strong></td><td>Évalue tous les coursiers, OR-Tools, plafond 45 min, vérifie <code>isServed</code></td><td><code>ASSIGNED</code> + notifications, ou <code>PENDING</code> pour l'admin</td></tr>
+    <tr><td>6</td><td><strong>Départ / GPS</strong></td><td>Vérifie l'affectation et <code>IN_TRANSIT</code> ; Redis 30 s ; scoring fraude</td><td>Position live, trace de fraude, alerte éventuelle</td></tr>
+    <tr><td>7</td><td><strong>Arrivée</strong></td><td>Vérifie seulement le statut <code>IN_TRANSIT</code> — <strong>pas de geofence ici</strong></td><td><code>ARRIVED</code>, notification au client</td></tr>
+    <tr><td>8</td><td><strong>Remise</strong></td><td>Code valide <strong>ou</strong> position ≤ 500 m ; throttle ; HMAC ; verrou de chaîne</td><td><code>DELIVERED</code> + preuve scellée</td></tr>
+    <tr><td>9</td><td><strong>Suppression</strong></td><td>Si la livraison est scellée, écrit une tombstone signée avant de supprimer</td><td>Chaîne toujours vérifiable</td></tr>
+  </table>
+
+  <div class="note">
+    <p><strong>Deux précisions importantes.</strong> La geofence de 500 m est
+    contrôlée à la <strong>remise</strong> (<code>DELIVERED</code>), pas à l'arrivée
+    (<code>ARRIVED</code>). Et le GPS s'arrête à <code>ARRIVED</code> : à la porte,
+    le coursier n'a plus besoin d'être suivi ; le scellement utilise la position de
+    la requête ou la dernière position Redis. Si un code valide a été fourni et
+    qu'aucune position n'existe, il scelle les coordonnées de destination et
+    n'enregistre aucune distance, sans inventer un GPS.</p>
+  </div>
+
+</div>
+
+<!-- ================= 5 ================= -->
+<div class="section">
+  <h1>5. Les choix techniques</h1>
+
+  <h2>5.1 Le serveur est la seule autorité</h2>
+  <p>
+    Le prix est calculé à partir de la route OSRM, jamais d'une distance à vol
+    d'oiseau et jamais d'une valeur envoyée par le navigateur. La formule est
+    <code>max(15, ceil(km × 5))</code> : 15 MAD est un <strong>plancher</strong>, pas
+    un montant additif. 10 km coûtent 50 MAD, pas 65. La durée est multipliée par
+    1,4 entre 7–9 h et 17–19 h, et une route de plus de 45 minutes est refusée.
+    Si OSRM échoue, un serveur public est tenté, puis le service renvoie <strong>503</strong> :
+    aucune distance n'est inventée.
+  </p>
+
+  <h2>5.2 Le dispatch est une optimisation, pas un « premier arrivé »</h2>
+  <p>
+    À la capture du paiement, <code>autoDispatch</code> évalue <strong>tous</strong>
+    les coursiers disponibles. Pour chacun, il ajoute la nouvelle livraison à sa
+    tournée, demande à OR-Tools un ordre d'arrêts, et compare le temps total. OR-Tools
+    respecte le pickup avant le dropoff, le même véhicule, un trajet de 45 minutes
+    maximum et un total de 4 heures. Un arrêt infaisable peut être abandonné avec une
+    forte pénalité. Le backend vérifie ensuite <code>isServed</code> : la livraison
+    doit réellement apparaître dans les waypoints, pas seulement dans une route non
+    vide. Si aucun coursier ne peut la servir, la commande reste <code>PAID</code> +
+    <code>PENDING</code> : l'admin doit agir.
+  </p>
+
+  <h2>5.3 Une machine à états stricte</h2>
+  <p>
+    Le coursier ne peut pas sauter d'étape : <code>ARRIVED</code> seulement depuis
+    <code>IN_TRANSIT</code>, <code>DELIVERED</code> seulement depuis
+    <code>IN_TRANSIT</code> ou <code>ARRIVED</code>. Le client ne peut annuler que
+    <code>PENDING</code>. Une livraison scellée ne peut plus être re-scellée ni
+    désassignée. L'admin dispose d'un override assumé, notifié et visible dans le
+    flux d'activité.
+  </p>
+
+  <h2>5.4 Le code de remise et la preuve HMAC chaînée</h2>
+  <p>
+    Le client reçoit un code à 6 chiffres. Il n'est pas stocké en clair : il est
+    dérivé par HMAC-SHA256 à partir de l'identifiant de la livraison et d'une clé
+    serveur, puis tronqué selon la RFC 4226 (celle de HOTP). Le serveur peut donc le
+    recalculer à tout moment, sans colonne « code » en base.
+  </p>
+  <pre>message  = "swiftdeliver/handover/v1|" + deliveryId
+mac      = HMAC-SHA256(handoverKey, message)
+offset   = mac[dernier] &amp; 0x0F
+code     = 4 octets à offset, bit de signe masqué, mod 1 000 000
+affichage = 6 chiffres, zéros devant si besoin</pre>
+  <p>
+    À la remise, le serveur vérifie le code en temps constant. Le throttle est
+    <strong>5 essais par livraison, 20 par coursier, fenêtre 15 min</strong>, partagé
+    via Redis et <strong>fail-closed</strong> : si Redis tombe, les tentatives sont
+    refusées. Sans protection, 5 essais sur 1 000 000 représentent 0,0005 % de
+    chance ; le code est spécifique à une livraison.
+  </p>
+  <p>
+    Une fois la remise acceptée, le serveur scelle la preuve :
+  </p>
+  <pre>HMAC-SHA256(proofKey,
+  "v2|deliveryId|courierId|clientId|lat|lng|timestamp|prevHash")</pre>
+  <p>
+    HMAC et pas simple hash : un hash serait reproductible par le client et le
+    coursier, donc inutile contre une falsification motivée. La preuve lie
+    <strong>qui</strong> a livré, <strong>à qui</strong>, <strong>où</strong> et
+    <strong>quand</strong>. La position scellée est celle de la requête ou la
+    dernière position connue ; à défaut, la destination. Le champ
+    <code>prevHash</code> contient le hash de la
+    preuve précédente : chaque nouvelle preuve s'engage sur la précédente. Modifier
+    une ligne casse le lien de la suivante.
+  </p>
+  <p>
+    Deux livraisons scellées en même temps ne forment pas deux branches : la ligne
+    unique <code>seal_chain_head</code> est verrouillée par
+    <code>SELECT … FOR UPDATE</code>, et <code>sealSeq</code> est incrémenté sous le
+    même verrou. Une suppression légitime écrit une <strong>tombstone</strong> signée
+    avant de supprimer la ligne ; <code>verifyChain</code> fusionne les lignes
+    vivantes et les tombstones par <code>sealSeq</code>.
+  </p>
+  <div class="warning">
+    <p><strong>Limite connue :</strong> supprimer le <strong>dernier</strong> scellé
+    laisse une chaîne plus courte mais valide, car aucun successeur n'a de lien à
+    casser. C'est la « faille de queue », que l'ancre CI du Sprint 1 doit fermer.</p>
+  </div>
+
+  <h2>5.5 Le throttle est fail-closed</h2>
+  <p>
+    Un compteur qui s'arrête quand Redis tombe est un contrôle avec un interrupteur.
+    Ici, toute erreur du store lève une exception et la requête est refusée avec un
+    <strong>429</strong>. L'incrément et l'expiration sont atomiques en Lua
+    (<code>INCR</code> + <code>EXPIRE</code>), et un TTL manquant est réparé. Deux
+    instances partagent donc le même budget.
+  </p>
+
+  <h2>5.6 L'IA propose, le serveur décide</h2>
+  <p>
+    L'assistant utilise un RAG local sur la FAQ (pgvector + <code>nomic-embed-text</code>)
+    et sur les commandes actives du client. Il dispose de trois outils seulement :
+    lire une commande, <strong>proposer</strong> une annulation, <strong>confirmer</strong>
+    une annulation. <code>propose</code> vérifie le propriétaire et l'état
+    <code>PENDING</code>, puis enregistre l'intention sans rien modifier.
+    <code>confirm</code> consomme une proposition vivante de 10 minutes et exécute
+    <code>cancelDelivery</code>. L'identité vient du <code>SecurityContext</code>,
+    jamais du modèle. Il n'y a pas d'outil de suppression, pas de SQL, pas d'accès
+    à l'argent.
+  </p>
+  <p>
+    Cette barrière existe parce que le modèle 3B a déjà annulé une commande non
+    demandée sur un « annule-la » ambigu en test. Un prompt est un conseil ; une
+    vérification serveur est une garantie.
+  </p>
+
+  <h2>5.7 Le temps réel est hybride</h2>
+  <p>
+    Les cartes interrogent l'API toutes les 2 secondes ; le badge de notifications
+    utilise SSE ; le backend publie aussi les positions en STOMP. L'UI livrée
+    n'utilise pas STOMP pour les cartes. C'est un compromis de simplicité, pas une
+    promesse de push temps réel.
+  </p>
+</div>
+
+<!-- ================= 6 ================= -->
+<div class="section">
+  <h1>6. Sécurité et intégrité</h1>
+
+  <table>
+    <tr><th style="width:30%">Menace</th><th>Contrôle</th><th style="width:30%">Où / preuve</th></tr>
+    <tr><td>Mot de passe volé en base</td><td>BCrypt, jamais renvoyé</td><td><code>ApplicationConfig</code></td></tr>
+    <tr><td>Usurpation de jeton</td><td>HMAC-SHA256, expiration 24 h, claim <code>tv</code></td><td><code>JwtService</code></td></tr>
+    <tr><td>Jeton volé après logout</td><td><code>tokenVersion++</code> ; le jeton devient invalide</td><td><code>AuthService.logout</code></td></tr>
+    <tr><td>Client qui se crée admin</td><td>Rôle <code>ADMIN</code> refusé à l'inscription</td><td><code>AuthService.register</code></td></tr>
+    <tr><td>Lire la commande d'un autre</td><td>Rôle + vérification de propriété</td><td>services client / coursier</td></tr>
+    <tr><td>Oracle d'existence (IDOR)</td><td>Même message « not found » pour inconnue et non-propriétaire</td><td><code>getCourierLocationForClient</code></td></tr>
+    <tr><td>Brute force du code</td><td>5 / livraison, 20 / coursier, 15 min, Redis Lua, fail-closed</td><td><code>HandoverCodeRateLimiter</code></td></tr>
+    <tr><td>Falsification d'une preuve</td><td>HMAC-SHA256 avec clé serveur</td><td><code>DeliveryProofService</code></td></tr>
+    <tr><td>Suppression d'une ligne scellée</td><td>Tombstone signée</td><td><code>entomb</code></td></tr>
+    <tr><td>Réordonnancement / fork</td><td><code>prevHash</code> + <code>sealSeq</code> + verrou de tête</td><td><code>verifyChain</code></td></tr>
+    <tr><td>LLM qui annule à tort</td><td>Propose/confirm + propriété + état revérifiés</td><td><code>AiConfiguration</code></td></tr>
+    <tr><td>Démarrage sans clé</td><td>Refus de boot si clé absente ou &lt; 32 octets</td><td><code>JwtService</code>, <code>RequiredSecretsGuard</code></td></tr>
+  </table>
+
+  <h2>Les limites de sécurité, nommées</h2>
+  <ul>
+    <li><strong>CORS</strong> autorise toutes les origines avec credentials : à restreindre.</li>
+    <li><strong>Jeton SSE en query parameter</strong> : nécessaire pour <code>EventSource</code>, mais visible dans les logs ; un ticket court serait meilleur.</li>
+    <li><strong>Limiteur de login en mémoire</strong> : par instance, remis à zéro au redémarrage.</li>
+    <li><strong>Vérification email non appliquée</strong> : <code>emailVerified</code> est forcé à <code>true</code> et le contrôle au login est commenté.</li>
+    <li><strong>Admin peut réassigner une livraison scellée</strong> : elle repasse <code>ASSIGNED</code> et ne peut plus être re-scellée ; le garde-fou existe pour <code>unassign</code>, pas pour <code>assign</code>.</li>
+  </ul>
+</div>
+
+<!-- ================= 7 ================= -->
+<div class="section">
+  <h1>7. Preuves</h1>
+
+  <p>
+    Un projet ne vaut pas par ses promesses, mais par ce qu'on peut montrer. Les
+    preuves ci-dessous sont reproductibles dans le dépôt.
+  </p>
+
+  <table>
+    <tr><th style="width:36%">Affirmation</th><th style="width:32%">Preuve</th><th>Ce que cela veut dire</th></tr>
+    <tr><td><strong>183 tests backend, 28 classes, 0 échec</strong></td><td><code>mvn test</code> / CI</td><td>Les règles métier, la sécurité et les transitions sont couvertes</td></tr>
+    <tr><td><strong>Chaîne 13/13 en live</strong></td><td><code>verify_chain.js</code></td><td>Vraie API, vraie base : scellés, concurrence, tombstone, suppression SQL</td></tr>
+    <tr><td><strong>Assistant 5/5</strong></td><td><code>verify_chat_discipline.js</code></td><td>Aucune annulation involontaire sur cinq scénarios</td></tr>
+    <tr><td><strong>97,9 % des mutants couverts tués</strong></td><td>PIT : 280 tués / 286</td><td>6 survivants, 155 mutants non couverts ; ce n'est pas 98 % de tout le code</td></tr>
+    <tr><td><strong>Modèle 60 arbres, seuil 0,82</strong></td><td><code>trajectory_fraud_rf.json.gz</code></td><td>Chargé au boot ; le health endpoint expose le nombre d'arbres</td></tr>
+    <tr><td><strong>CI de produit</strong></td><td><code>.github/workflows/ci.yml</code></td><td>Login réel, logout, rejeu du jeton refusé, rafale → 429, image sans clé refusée</td></tr>
+  </table>
+
+  <div class="proof">
+    <p><strong>Ce que les preuves ne disent pas.</strong> Le paiement n'est pas réel.
+    Le modèle de fraude est entraîné sur des données synthétiques : précision 0,636,
+    rappel 0,443 sur holdout bruité, et seulement 1 boucle détectée sur 354. Ce sont
+    des validations de pipeline, pas des performances terrain. La chaîne ne protège
+    pas le dernier scellé. Ces limites sont assumées et documentées.</p>
+  </div>
+
+  <h2>La hiérarchie des preuves</h2>
+  <table>
+    <tr><th style="width:22%">Niveau</th><th>Ce qu'il prouve</th><th style="width:34%">Exemples</th></tr>
+    <tr><td>Unitaire</td><td>Logique pure, seuils, calculs</td><td><code>SealChainTest</code>, <code>RunRuleTest</code>, <code>PricingServiceTest</code></td></tr>
+    <tr><td>Intégration</td><td>Contexte Spring + vraie base / Redis</td><td><code>SealChainWiringTest</code>, <code>HandoverThrottleRedisIntegrationTest</code></td></tr>
+    <tr><td>Live</td><td>Produit réel, vraie API, vraie base</td><td><code>verify_chain.js</code>, <code>verify_chat_discipline.js</code></td></tr>
+    <tr><td>CI</td><td>Build, image, auth, révocation, throttle</td><td><code>.github/workflows/ci.yml</code></td></tr>
+  </table>
+</div>
+
+<!-- ================= 8 ================= -->
+<div class="section">
+  <h1>8. Limites et prochaines étapes</h1>
+
+  <p>
+    Un prototype crédible nomme ses limites. Voici celles qui comptent le plus, avec
+    leur correctif prévu.
+  </p>
+
+  <table>
+    <tr><th style="width:34%">Limite</th><th>Impact</th><th style="width:30%">Correctif</th></tr>
+    <tr><td>Suppression du dernier scellé</td><td>Chaîne plus courte mais valide</td><td>Ancre CI de tête (Sprint 1)</td></tr>
+    <tr><td>Paiement simulé</td><td>Aucune transaction réelle</td><td>PSP + webhooks + ledger</td></tr>
+    <tr><td>Modèle de fraude synthétique</td><td>Scores non terrain ; boucles quasi invisibles</td><td>Collecte réelle + réentraînement</td></tr>
+    <tr><td>Clé HMAC unique, pas de rotation</td><td>Toute la chaîne forgeable si compromise</td><td>Version de clé + anciennes acceptées</td></tr>
+    <tr><td>Admin peut réassigner un scellé</td><td>Commande bloquée en <code>ASSIGNED</code></td><td>Refuser si <code>proofHash != null</code></td></tr>
+    <tr><td>Vérification email non appliquée</td><td>Comptes non vérifiés</td><td>Activer le contrôle au login</td></tr>
+    <tr><td>Login limiter en mémoire</td><td>Par instance</td><td>Redis ou Postgres</td></tr>
+    <tr><td>CORS <code>*</code> / jeton SSE en query</td><td>Surface d'attaque plus large</td><td>Origine fixe + ticket court</td></tr>
+    <tr><td>Pas de Flyway, pas d'index dédiés</td><td>Schéma non versionné ; lenteur à l'échelle</td><td>Migrations + index</td></tr>
+    <tr><td>Pas de refresh token</td><td>Reconnexion après 24 h</td><td>Refresh + rotation</td></tr>
+  </table>
+
+  <h2>Sprint 1 — 7 jours calendaires, 3 items maximum</h2>
+  <table>
+    <tr><th style="width:14%">Priorité</th><th>Item</th><th style="width:38%">Preuve de sortie</th></tr>
+    <tr><td><span class="tag">MUST</span></td><td><strong>Ancre CI de tête de chaîne</strong> : un workflow planifié enregistre le hash de tête, le run suivant compare.</td><td>Supprimer le dernier scellé → le run suivant voit une tête différente de l'ancre.</td></tr>
+    <tr><td><span class="tag">SHOULD</span></td><td><strong>QR rotatifs 15 min</strong> : code/QR à usage unique, ancien QR rejeté.</td><td>Trois tests live : ancien rejeté, réutilisé rejeté, frais scellé.</td></tr>
+    <tr><td><span class="tag">MUST</span></td><td><strong>Collecte terrain passive</strong> : démarrer les runs réels, étiqueter les trajectoires.</td><td>Pipeline actif + N runs enregistrés, objectif 150.</td></tr>
+  </table>
+
+  <p>
+    Ces trois items ne sont pas des fonctionnalités visibles : ils ferment la faille
+    de chaîne, réduisent la valeur d'un code partagé et rendent le modèle de fraude
+    honnête. Le reste (CORS, SSE, refresh token, PSP) vient après.
+  </p>
+
+  <div class="note">
+    <p><strong>Un point d'exploitation.</strong> La base PostgreSQL gratuite de Render
+    expire le <strong>2 novembre 2026</strong>. Un <code>pg_dump</code> est prévu avant
+    cette date : le seeder ne recrée que les comptes, pas les livraisons ni la chaîne.</p>
+  </div>
+</div>
+
+<!-- ================= 9 ================= -->
+<div class="section">
+  <h1>9. Glossaire</h1>
+  <table>
+    <tr><th style="width:22%">Terme</th><th>Définition courte</th></tr>
+    <tr><td><strong>JWT</strong></td><td>Jeton signé contenant l'identité et des claims ; le serveur le vérifie à chaque requête.</td></tr>
+    <tr><td><strong>HMAC</strong></td><td>Empreinte avec clé secrète ; détecte une falsification, sans permettre de déchiffrer.</td></tr>
+    <tr><td><strong>OSRM</strong></td><td>Moteur de routage OpenStreetMap : distances et durées réelles.</td></tr>
+    <tr><td><strong>OR-Tools</strong></td><td>Bibliothèque d'optimisation de Google ; ici, ordre des arrêts d'une tournée.</td></tr>
+    <tr><td><strong>DVRP-TW</strong></td><td>Vehicle Routing Problem avec fenêtres de temps ; le dispatch choisit un coursier et une tournée.</td></tr>
+    <tr><td><strong>RAG</strong></td><td>Retrieval-Augmented Generation : réponse enrichie par des documents (FAQ, commandes).</td></tr>
+    <tr><td><strong>SSE</strong></td><td>Server-Sent Events : flux serveur → client, utilisé pour le badge de notifications.</td></tr>
+    <tr><td><strong>Tombstone</strong></td><td>Enregistrement signé d'une suppression ; permet de vérifier la chaîne après un delete.</td></tr>
+    <tr><td><strong>Fail-closed</strong></td><td>En cas de panne, refuser plutôt que laisser passer.</td></tr>
+    <tr><td><strong>IDOR</strong></td><td>Accès à l'objet d'un autre utilisateur en changeant son identifiant.</td></tr>
+  </table>
+</div>
+
+<!-- ================= 10 ================= -->
+<div class="section">
+  <h1>10. Démonstration possible</h1>
+
+  <p>
+    Ce dossier peut être accompagné d'une démonstration courte. Les éléments
+    suivants sont directement vérifiables dans l'environnement de démo.
+  </p>
+
+  <table>
+    <tr><th style="width:32%">À montrer</th><th>Ce que cela prouve</th></tr>
+    <tr><td><code>GET /api/v1/health</code></td><td>Le service est vivant et le modèle de fraude est chargé</td></tr>
+    <tr><td>Une commande client avec code</td><td>Le code à 6 chiffres et le QR sont émis pour la bonne livraison</td></tr>
+    <tr><td>Le panneau admin « proof-chain »</td><td>La chaîne est verte, les scellés sont liés, les tombstones sont visibles</td></tr>
+    <tr><td><code>node verify_chain.js</code></td><td>13 vérifications live : concurrence, suppression API, suppression SQL, faille de queue</td></tr>
+    <tr><td><code>node verify_chat_discipline.js</code></td><td>5 vérifications : aucune annulation involontaire</td></tr>
+    <tr><td>Une alerte de fraude</td><td>Le score, le seuil et la courbe sont visibles ; le modèle est explicable</td></tr>
+  </table>
+
+  <div class="proof">
+    <p><strong>La phrase de conclusion.</strong> SwiftDeliver est un prototype avancé,
+    pas un produit de production. Chaque promesse est adossée à une preuve, et chaque
+    limite est nommée. La prochaine étape n'est pas une fonctionnalité : c'est l'ancre
+    de chaîne et la collecte de données réelles.</p>
+  </div>
+
+  <h2>Fichiers clés</h2>
+  <table>
+    <tr><th style="width:40%">Fichier</th><th>Rôle</th></tr>
+    <tr><td><code>DeliveryService.java</code></td><td>Prix, dispatch, statuts, GPS, suppression</td></tr>
+    <tr><td><code>DeliveryProofService.java</code></td><td>HMAC, code RFC 4226, chaîne, tombstones</td></tr>
+    <tr><td><code>HandoverCodeRateLimiter.java</code> + <code>RedisHandoverAttemptStore.java</code></td><td>Throttle partagé, fail-closed</td></tr>
+    <tr><td><code>AiConfiguration.java</code> + <code>CancelProposalStore.java</code></td><td>Propose/confirm, aucune annulation abusive</td></tr>
+    <tr><td><code>verify_chain.js</code> + <code>verify_chat_discipline.js</code></td><td>Preuves live 13/13 et 5/5</td></tr>
+  </table>
+</div>
+
+<script>
+document.querySelectorAll('table').forEach(function (table) {
+  if (table.tHead || table.rows.length === 0) return;
+  var first = table.rows[0];
+  if (!first.querySelector('th')) return;
+  var thead = document.createElement('thead');
+  thead.appendChild(first);
+  table.insertBefore(thead, table.firstChild);
+});
+</script>
+</body>
+</html>

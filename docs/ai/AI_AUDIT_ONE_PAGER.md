@@ -1,5 +1,11 @@
 # SwiftDeliver — Fiche IA de soutenance
 
+> **Modèle v2 (2026-12-13) :** chiffres v1. Voir `ml/MODEL_V2.md` avant de citer
+> un seuil, un rappel ou une précision.
+
+> **Nommage :** le modèle détecte des **anomalies de trajectoire**, pas une
+> fraude. « Fraude » est la conclusion d'une enquête humaine. Voir `../GLOSSARY.md`.
+
 **Prototype académique — aide à la décision — données synthétiques — 0 run terrain**  
 *19 novembre 2026*
 
@@ -14,7 +20,7 @@ Tout est **local**, sans API LLM externe. Les données sont synthétiques : aucu
 
 ---
 
-## 1. Détecteur de fraude
+## 1. Détecteur d'anomalies de trajectoire
 
 ### Pipeline
 
@@ -91,7 +97,7 @@ Détection par point sur le holdout bruité : téléport **100 %**, sprint **79,
 
 - Calculer un prix de course : le prix réel vient de `PricingService`.
 - Répondre de façon fiable à n’importe quelle question ouverte : le 3B local reste faillible hors FAQ.
-- Voir une commande sans commande active : ce soir, les 3 commandes de `client1` sont `DELIVERED`.
+- Voir une commande sans commande active : le jeu de démo garde une commande active pour `client1` et une pour `client2`.
 - Prendre une décision de fraude : il n’a pas accès aux scores.
 
 Tout est local : Ollama + `nomic-embed-text` + pgvector, sans API externe. Si Ollama tombe, les 8 sujets FAQ continuent de fonctionner ; les questions de commande spécifique deviennent indisponibles.
@@ -114,7 +120,7 @@ La parité Java↔Python à **2,2e-16** prouve que l’export est fidèle, **pas
 
 ## 4. Phrase pour le jury
 
-> « Notre IA est étroite et honnête. Le détecteur de fraude est un Random Forest de 60 arbres qui note des points GPS, applique une règle de tournée et laisse l’admin décider — il ne condamne jamais tout seul. L’assistant client est un RAG local : les huit politiques FAQ sont traitées en code pour éviter les erreurs du LLM, le LLM sert aux commandes spécifiques et aux questions ouvertes, et le prix reste calculé par le serveur. Le pipeline est testé — 204 tests, 15/15 RAG, parité 2,2e-16 — mais il n’est pas validé terrain : 0 run réel à ce jour. C’est une aide à la décision, pas une preuve automatique. »
+> « Notre IA est étroite et honnête. Le détecteur d'anomalies de trajectoire est un Random Forest de 120 arbres qui note des points GPS, applique une règle de tournée et laisse l’admin décider — il ne condamne jamais tout seul. L’assistant client est un RAG local : les huit politiques FAQ sont traitées en code pour éviter les erreurs du LLM, le LLM sert aux commandes spécifiques et aux questions ouvertes, et le prix reste calculé par le serveur. Le pipeline est testé — parité 2,2e-16 — mais il n’est pas validé terrain : 0 run réel à ce jour. C’est une aide à la décision, pas une preuve automatique. »
 
 ### À ne pas dire
 

@@ -3,18 +3,18 @@
  "data_seed": 20261004,
  "bootstrap_seed": 20261118,
  "resamples": 2000,
- "shipped_threshold": 0.8199999999999998,
- "shipped_trees": 60,
+ "shipped_threshold": 0.7749999999999999,
+ "shipped_trees": 120,
  "point": {
   "broadcast": {
-   "precision": 0.6361031518624641,
-   "recall": 0.4426719840478564,
-   "f1": 0.5220458553791887
+   "precision": 0.6472019464720195,
+   "recall": 0.5304087736789631,
+   "f1": 0.5830136986301371
   },
   "run_any_flag": {
-   "fraud_alerted": 130,
+   "fraud_alerted": 157,
    "fraud_total": 158,
-   "fraud_alert_rate": 0.8227848101265823,
+   "fraud_alert_rate": 0.9936708860759493,
    "honest_untouched": 34,
    "honest_total": 60,
    "honest_untouched_rate": 0.5666666666666667
@@ -23,39 +23,39 @@
  "ci95": {
   "broadcast": {
    "precision": [
-    0.5815963896443709,
-    0.6889788592602395
+    0.593057939708754,
+    0.7009477584065896
    ],
    "recall": [
-    0.3730635339130954,
-    0.5171600621600622
+    0.48414519445396365,
+    0.5787373412253567
    ],
    "f1": [
-    0.4608607857011819,
-    0.5797494123014664
+    0.5430279526567615,
+    0.6215101815082776
    ]
   },
   "run_any_flag": {
    "fraud_alert_rate": [
-    0.7616194673668417,
-    0.8823529411764706
+    0.9798657718120806,
+    1.0
    ],
    "honest_untouched_rate": [
-    0.43859649122807015,
-    0.6923076923076923
+    0.43747159090909093,
+    0.7017543859649122
    ]
   },
   "resamples": 2000,
   "seed": 20261118
  },
  "reference_broadcast": {
-  "tp": 444,
-  "fn": 559,
-  "fp": 254,
-  "tn": 22833,
-  "precision": 0.6361031518624641,
-  "recall": 0.4426719840478564,
-  "f1": 0.5220458553791887
+  "tp": 532,
+  "fn": 471,
+  "fp": 290,
+  "tn": 22797,
+  "precision": 0.6472019464720195,
+  "recall": 0.5304087736789631,
+  "f1": 0.5830136986301371
  },
  "run_any_flag_note": "ANY-FLAG baseline, not the shipped k=3/0.97 rule; see ml/audit_k3.py for that rule."
 }
