@@ -341,6 +341,7 @@ model. Each signal carries a `code`, `label`, `state` (`RAISED`, `CLEAR`,
 | Signal | Source | Raised when |
 |---|---|---|
 | `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` OR one fix ≥0.97) |
+| `ROUTE_DEVIATION` | Redis breadcrumb trail vs OSRM route | furthest fix > 400 m off-route, or path > 1.8× the OSRM distance |
 | `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed > 500 m from the dropoff |
 | `HANDOVER_CODE` | `codeVerified` on the seal | clear if a code was verified; neutral if proximity rule applied |
 | `PROOF_SEAL` | HMAC re-derivation via `getProof` | marked `DELIVERED` without a seal, or seal mismatch |

@@ -9,6 +9,7 @@ import com.delivery.backend.modules.delivery.dto.DeliveryResponse;
 import com.delivery.backend.modules.notification.NotificationService;
 import com.delivery.backend.modules.ai.TrajectoryFraudService;
 import com.delivery.backend.modules.ai.FraudTrailStore;
+import com.delivery.backend.modules.ai.RouteBreadcrumbStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,12 +51,13 @@ public class DeliveryService {
     private final PricingService pricingService;
     private final TrajectoryFraudService trajectoryFraudService;
     private final FraudTrailStore fraudTrailStore;
+    private final RouteBreadcrumbStore routeBreadcrumbStore;
     private final DeliveryProofService proofService;
     private final HandoverCodeRateLimiter handoverCodeRateLimiter;
     private final SealChainHeadRepository sealChainHeadRepository;
     private final SealTombstoneRepository sealTombstoneRepository;
 
-    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository) {
+    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository, RouteBreadcrumbStore routeBreadcrumbStore) {
         this.deliveryRepository = deliveryRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
@@ -66,6 +68,7 @@ public class DeliveryService {
         this.pricingService = pricingService;
         this.trajectoryFraudService = trajectoryFraudService;
         this.fraudTrailStore = fraudTrailStore;
+        this.routeBreadcrumbStore = routeBreadcrumbStore;
         this.proofService = proofService;
         this.handoverCodeRateLimiter = handoverCodeRateLimiter;
         this.sealChainHeadRepository = sealChainHeadRepository;
@@ -89,6 +92,13 @@ public class DeliveryService {
             redisTemplate.opsForValue().set("livreur:position:" + deliveryId, json, 30, TimeUnit.SECONDS);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+
+        // Keep the coordinate breadcrumb (lat/lng/at) for the route-deviation
+        // signal. Best-effort like the score trail, and null-guarded so tests
+        // that construct the service without Redis do not change behaviour.
+        if (routeBreadcrumbStore != null && latitude != null && longitude != null) {
+            routeBreadcrumbStore.record(deliveryId, latitude, longitude, System.currentTimeMillis());
         }
 
         messagingTemplate.convertAndSend("/topic/colis/" + deliveryId,

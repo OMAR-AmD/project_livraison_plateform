@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ class DeliveryIntegrityServiceTest {
     private DeliveryService deliveryService;
     private FraudTrailStore trailStore;
     private TrajectoryReviewRepository reviews;
+    private RouteDeviationService routeDeviation;
     private DeliveryIntegrityService service;
 
     @BeforeEach
@@ -34,7 +36,13 @@ class DeliveryIntegrityServiceTest {
         deliveryService = mock(DeliveryService.class);
         trailStore = mock(FraudTrailStore.class);
         reviews = mock(TrajectoryReviewRepository.class);
-        service = new DeliveryIntegrityService(deliveries, deliveryService, trailStore, reviews);
+        routeDeviation = mock(RouteDeviationService.class);
+        // Default: no breadcrumb trail, so route deviation is unavailable and the
+        // existing assertions about the other six signals stay intact.
+        when(routeDeviation.evaluate(any(Delivery.class))).thenReturn(
+                new DeliveryIntegrityService.Signal("ROUTE_DEVIATION", "Route deviation",
+                        DeliveryIntegrityService.SignalState.UNAVAILABLE, "stub"));
+        service = new DeliveryIntegrityService(deliveries, deliveryService, trailStore, reviews, routeDeviation);
     }
 
     private static FraudTrailStore.Trail trail(UUID deliveryId, boolean flagged) {
@@ -255,5 +263,26 @@ class DeliveryIntegrityServiceTest {
         UUID deliveryId = UUID.randomUUID();
         when(deliveries.findById(deliveryId)).thenReturn(Optional.empty());
         assertTrue(service.caseFor(deliveryId).isEmpty());
+    }
+
+    @Test
+    @DisplayName("route deviation is included as the seventh signal")
+    void includesRouteDeviationSignal() {
+        UUID deliveryId = UUID.randomUUID();
+        Delivery delivery = new Delivery();
+        delivery.setId(deliveryId);
+        delivery.setStatus(DeliveryStatus.PENDING);
+        when(deliveries.findById(deliveryId)).thenReturn(Optional.of(delivery));
+        when(trailStore.trail(deliveryId)).thenReturn(null);
+        when(routeDeviation.evaluate(delivery)).thenReturn(new DeliveryIntegrityService.Signal(
+                "ROUTE_DEVIATION", "Route deviation",
+                DeliveryIntegrityService.SignalState.RAISED, "furthest fix 950 m from the route"));
+
+        DeliveryIntegrityService.IntegrityCase result = service.caseFor(deliveryId).orElseThrow();
+
+        assertTrue(result.raised().contains("ROUTE_DEVIATION"));
+        assertEquals(1, result.raisedCount());
+        assertEquals(1, result.availableCount());
+        assertTrue(result.signals().stream().anyMatch(s -> s.code().equals("ROUTE_DEVIATION")));
     }
 }

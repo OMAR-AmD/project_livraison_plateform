@@ -88,7 +88,8 @@ class HandoverCodeThrottleTest {
                 proofService,
                 limiter,
                 mock(SealChainHeadRepository.class),
-                mock(SealTombstoneRepository.class));
+                mock(SealTombstoneRepository.class),
+                null);
     }
 
     private void confirmWithWrongCode() {

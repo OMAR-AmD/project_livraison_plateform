@@ -44,15 +44,18 @@ public class DeliveryIntegrityService {
     private final DeliveryService deliveryService;
     private final FraudTrailStore trailStore;
     private final TrajectoryReviewRepository reviews;
+    private final RouteDeviationService routeDeviation;
 
     public DeliveryIntegrityService(DeliveryRepository deliveries,
                                     DeliveryService deliveryService,
                                     FraudTrailStore trailStore,
-                                    TrajectoryReviewRepository reviews) {
+                                    TrajectoryReviewRepository reviews,
+                                    RouteDeviationService routeDeviation) {
         this.deliveries = deliveries;
         this.deliveryService = deliveryService;
         this.trailStore = trailStore;
         this.reviews = reviews;
+        this.routeDeviation = routeDeviation;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +67,7 @@ public class DeliveryIntegrityService {
 
         List<Signal> signals = new ArrayList<>();
         signals.add(trajectorySignal(deliveryId));
+        signals.add(routeDeviation.evaluate(delivery));
         signals.add(completionDistanceSignal(delivery));
         signals.add(handoverSignal(delivery));
         signals.add(proofSealSignal(delivery));

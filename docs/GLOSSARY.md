@@ -40,8 +40,9 @@ model is not retrained on these rows yet; they are the feedback loop's first
 step.
 
 **Independent signals** shown in the admin modal (`RAISED` / `CLEAR` / `NEUTRAL` /
-`UNAVAILABLE`) are rule-based evidence from proof of delivery, handover code,
-seal integrity, customer rating and prior reviews — not a model score. See
+`UNAVAILABLE`) are rule-based evidence from the trajectory run rule, route
+deviation vs OSRM, proof of delivery, handover code, seal integrity, customer
+rating and prior reviews — not a model score. See
 [`ai/INTEGRITY_SIGNALS.md`](ai/INTEGRITY_SIGNALS.md).
 
 ## Naming map
