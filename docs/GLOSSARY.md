@@ -39,6 +39,11 @@ reviewer, timestamp, optional note and a snapshot of the trail on screen. The
 model is not retrained on these rows yet; they are the feedback loop's first
 step.
 
+**Independent signals** shown in the admin modal (`RAISED` / `CLEAR` / `NEUTRAL` /
+`UNAVAILABLE`) are rule-based evidence from proof of delivery, handover code,
+seal integrity, customer rating and prior reviews — not a model score. See
+[`ai/INTEGRITY_SIGNALS.md`](ai/INTEGRITY_SIGNALS.md).
+
 ## Naming map
 
 | Current name | Honest name | Status |

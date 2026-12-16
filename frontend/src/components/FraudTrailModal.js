@@ -109,7 +109,7 @@ function Stat({ label, value }) {
  * @param {object|null} trail     summary from /fraud-trails, used for the title
  * @param {object|null} fullTrail the per-fix series from /{id}/fraud-trail
  */
-export default function FraudTrailModal({ isOpen, onClose, delivery, trail, fullTrail, loading, error, review, onReviewSaved }) {
+export default function FraudTrailModal({ isOpen, onClose, delivery, trail, fullTrail, loading, error, review, onReviewSaved, integrity, integrityLoading, integrityError }) {
   const [decision, setDecision] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -219,6 +219,68 @@ export default function FraudTrailModal({ isOpen, onClose, delivery, trail, full
                   this platform long enough to have produced history.
                 </p>
               </>
+            )}
+
+            {(integrity || integrityLoading || integrityError) && (
+              <div className="rounded-md border border-line bg-surface-raised p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-content">Independent signals</h3>
+                  {integrity && (
+                    <span
+                      className={`text-xs ${
+                        integrity.raisedCount > 0 ? 'text-danger-300' : 'text-content-faint'
+                      }`}
+                    >
+                      {integrity.raisedCount > 0
+                        ? `${integrity.raisedCount} raised · ${integrity.availableCount} checked`
+                        : `Nothing raised · ${integrity.availableCount} checked`}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-content-faint">
+                  Rule-based facts from proof of delivery, handover code, customer rating and
+                  prior admin reviews. They corroborate or contradict the trajectory anomaly;
+                  they are not a new model score.
+                </p>
+
+                {integrityLoading && (
+                  <p className="mt-3 text-sm text-content-muted">Checking independent signals…</p>
+                )}
+                {integrityError && (
+                  <p role="alert" className="mt-3 text-xs text-danger-300">
+                    Signals could not be read: {integrityError}
+                  </p>
+                )}
+                {integrity && (
+                  <ul className="mt-3 space-y-2">
+                    {integrity.signals.map((signal) => {
+                      const tone =
+                        signal.state === 'RAISED'
+                          ? 'bg-danger-500/15 text-danger-300'
+                          : signal.state === 'CLEAR'
+                            ? 'bg-info-400/15 text-info-400'
+                            : signal.state === 'NEUTRAL'
+                              ? 'border border-line text-content-muted'
+                              : 'border border-line text-content-faint';
+                      return (
+                        <li key={signal.code} className="rounded border border-line/60 px-2.5 py-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-content">{signal.label}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide ${tone}`}
+                            >
+                              {signal.state.toLowerCase()}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-content-faint">
+                            {signal.detail}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             )}
 
             {trail && (

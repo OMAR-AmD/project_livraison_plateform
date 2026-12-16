@@ -332,6 +332,26 @@ Label mapping for exports: `CONFIRMED` → positive (anomaly real), `DISMISSED` 
 negative (false alarm), `ESCALATED` → pending. Rows are listed by
 `scripts/trajectory_reviews_export.sql`.
 
+### `GET /admin/deliveries/{id}/integrity-signals`
+Rule-based independent evidence for one delivery, independent of the movement
+model. Each signal carries a `code`, `label`, `state` (`RAISED`, `CLEAR`,
+`NEUTRAL`, `UNAVAILABLE`) and a human-readable `detail`; the response also has
+`raised[]`, `raisedCount` and `availableCount`.
+
+| Signal | Source | Raised when |
+|---|---|---|
+| `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` OR one fix ≥0.97) |
+| `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed > 500 m from the dropoff |
+| `HANDOVER_CODE` | `codeVerified` on the seal | clear if a code was verified; neutral if proximity rule applied |
+| `PROOF_SEAL` | HMAC re-derivation via `getProof` | marked `DELIVERED` without a seal, or seal mismatch |
+| `CUSTOMER_RATING` | customer rating / comment | rating ≤ 2/5 |
+| `COURIER_HISTORY` | prior `trajectory_reviews` for the courier | any prior `CONFIRMED` review |
+
+`UNAVAILABLE` means there was no evidence to check (trail expired, not sealed,
+no rating, no courier, no prior reviews) and is excluded from `availableCount`.
+`404` for an unknown delivery. Interpretation and limits:
+[`../ai/INTEGRITY_SIGNALS.md`](../ai/INTEGRITY_SIGNALS.md).
+
 ### `POST /admin/fraud/predict`
 Direct, admin-only scoring of one known feature vector. This is a per-fix score,
 not a run-level verdict; the run rule (`k=3` OR `≥0.97`) is applied above it.

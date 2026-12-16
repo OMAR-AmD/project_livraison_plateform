@@ -11,6 +11,10 @@ v1 and are kept only as history.
 **Naming:** this model detects **trajectory anomalies**, not fraud. Fraud is the
 conclusion an admin may reach after review. See [`../docs/GLOSSARY.md`](../docs/GLOSSARY.md).
 
+**Independent signals:** the admin modal also shows rule-based evidence from
+proof of delivery, handover code, seal integrity, customer rating and prior
+reviews — see [`../docs/ai/INTEGRITY_SIGNALS.md`](../docs/ai/INTEGRITY_SIGNALS.md).
+
 **Feedback labels:** admin review decisions (`CONFIRMED`, `DISMISSED`,
 `ESCALATED`) are stored in the `trajectory_reviews` table and exported with
 `scripts/trajectory_reviews_export.sql`. The shipped model is not retrained on

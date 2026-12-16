@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { adminGetDeliveries, adminGetCouriers, adminAssignCourier, adminDeleteDelivery, adminUpdateDeliveryStatus, adminUnassignCourier, adminGetFraudTrails, adminGetFraudTrail, adminGetTrajectoryReviews } from '@/lib/api';
+import { adminGetDeliveries, adminGetCouriers, adminAssignCourier, adminDeleteDelivery, adminUpdateDeliveryStatus, adminUnassignCourier, adminGetFraudTrails, adminGetFraudTrail, adminGetTrajectoryReviews, adminGetIntegritySignals } from '@/lib/api';
 import Modal from '@/components/Modal';
 import { useToast } from '@/components/Toast';
 import dynamic from 'next/dynamic';
@@ -62,6 +62,12 @@ export default function AdminView() {
   const [fullTrail, setFullTrail] = useState(null);
   const [trailLoading, setTrailLoading] = useState(false);
   const [trailLoadError, setTrailLoadError] = useState(null);
+
+  // Independent, rule-based evidence for the open delivery (proof distance,
+  // handover code, seal, rating, courier history). Fetched alongside the curve.
+  const [integrityCase, setIntegrityCase] = useState(null);
+  const [integrityLoading, setIntegrityLoading] = useState(false);
+  const [integrityError, setIntegrityError] = useState(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState(null);
@@ -133,6 +139,9 @@ export default function AdminView() {
     setFullTrail(null);
     setTrailLoadError(null);
     setTrailLoading(true);
+    setIntegrityCase(null);
+    setIntegrityError(null);
+    setIntegrityLoading(true);
     try {
       setFullTrail(await adminGetFraudTrail(delivery.id));
     } catch (err) {
@@ -142,6 +151,13 @@ export default function AdminView() {
       if (err.status === 409) setFullTrail({ points: [] });
     } finally {
       setTrailLoading(false);
+    }
+    try {
+      setIntegrityCase(await adminGetIntegritySignals(delivery.id));
+    } catch (err) {
+      setIntegrityError(err.message || 'signals could not be read');
+    } finally {
+      setIntegrityLoading(false);
     }
   };
 
@@ -449,6 +465,9 @@ export default function AdminView() {
         error={trailLoadError}
         review={trailDelivery ? reviews[trailDelivery.id] : null}
         onReviewSaved={handleReviewSaved}
+        integrity={integrityCase}
+        integrityLoading={integrityLoading}
+        integrityError={integrityError}
       />
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Assign courier">

@@ -385,4 +385,13 @@ export async function adminSaveTrajectoryReview(deliveryId, decision, note) {
   });
 }
 
+/**
+ * Rule-based independent evidence for one delivery: trajectory anomaly,
+ * completion distance, handover code, proof seal, customer rating and courier
+ * history. States are RAISED / CLEAR / NEUTRAL / UNAVAILABLE.
+ */
+export async function adminGetIntegritySignals(deliveryId) {
+  return apiFetch(`/admin/deliveries/${deliveryId}/integrity-signals`);
+}
+
 export { apiFetch, ApiError };

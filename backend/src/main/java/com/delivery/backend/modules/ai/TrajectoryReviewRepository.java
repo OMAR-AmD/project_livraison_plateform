@@ -11,4 +11,8 @@ public interface TrajectoryReviewRepository extends JpaRepository<TrajectoryRevi
     Optional<TrajectoryReview> findByDeliveryId(UUID deliveryId);
 
     List<TrajectoryReview> findAllByOrderByReviewedAtDesc();
+
+    /** Counts prior reviews for a set of deliveries (used for courier history). */
+    long countByDeliveryIdInAndDecision(java.util.Collection<UUID> deliveryIds,
+                                        ReviewDecision decision);
 }

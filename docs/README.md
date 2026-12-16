@@ -33,6 +33,7 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 | [`ai/AI_AUDIT_BENCHMARK.md`](ai/AI_AUDIT_BENCHMARK.md) | Why a Random Forest; detector comparison |
 | [`ai/AI_AUDIT_EVIDENCE.md`](ai/AI_AUDIT_EVIDENCE.md) | Captured v1 live evidence |
 | [`GLOSSARY.md`](GLOSSARY.md) | Anomaly vs exception vs suspicion vs fraud; legacy name map |
+| [`ai/INTEGRITY_SIGNALS.md`](ai/INTEGRITY_SIGNALS.md) | Independent signals panel: states, thresholds, honest limits |
 
 ## Architecture
 
