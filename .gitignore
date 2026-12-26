@@ -235,6 +235,10 @@ build/
 !scripts/field_collection_*.sql
 # ...and the admin feedback-label export helper, also source code.
 !scripts/trajectory_reviews_export.sql
+# ...and the Flyway migrations: versioned schema source, never local snapshots.
+# Without this negation they are silently ignored by *.sql above and Flyway
+# finds zero migrations on a fresh clone/CI database.
+!backend/src/main/resources/db/migration/*.sql
 
 # Report files
 reports/
