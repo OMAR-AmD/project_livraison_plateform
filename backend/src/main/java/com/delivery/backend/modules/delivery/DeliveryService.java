@@ -11,6 +11,7 @@ import com.delivery.backend.modules.ai.TrajectoryFraudService;
 import com.delivery.backend.modules.ai.FraudTrailStore;
 import com.delivery.backend.modules.ai.RouteBreadcrumbStore;
 import com.delivery.backend.modules.ai.RouteDeviationService;
+import com.delivery.backend.modules.telemetry.GpsTimeSeriesStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,12 +55,13 @@ public class DeliveryService {
     private final FraudTrailStore fraudTrailStore;
     private final RouteBreadcrumbStore routeBreadcrumbStore;
     private final RouteDeviationService routeDeviationService;
+    private final GpsTimeSeriesStore gpsTimeSeriesStore;
     private final DeliveryProofService proofService;
     private final HandoverCodeRateLimiter handoverCodeRateLimiter;
     private final SealChainHeadRepository sealChainHeadRepository;
     private final SealTombstoneRepository sealTombstoneRepository;
 
-    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository, RouteBreadcrumbStore routeBreadcrumbStore, RouteDeviationService routeDeviationService) {
+    public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository, NotificationService notificationService, RedisTemplate<String, String> redisTemplate, SimpMessagingTemplate messagingTemplate, ObjectMapper objectMapper, RouteOptimizationService routeOptimizationService, PricingService pricingService, TrajectoryFraudService trajectoryFraudService, FraudTrailStore fraudTrailStore, DeliveryProofService proofService, HandoverCodeRateLimiter handoverCodeRateLimiter, SealChainHeadRepository sealChainHeadRepository, SealTombstoneRepository sealTombstoneRepository, RouteBreadcrumbStore routeBreadcrumbStore, RouteDeviationService routeDeviationService, GpsTimeSeriesStore gpsTimeSeriesStore) {
         this.deliveryRepository = deliveryRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
@@ -72,6 +74,7 @@ public class DeliveryService {
         this.fraudTrailStore = fraudTrailStore;
         this.routeBreadcrumbStore = routeBreadcrumbStore;
         this.routeDeviationService = routeDeviationService;
+        this.gpsTimeSeriesStore = gpsTimeSeriesStore;
         this.proofService = proofService;
         this.handoverCodeRateLimiter = handoverCodeRateLimiter;
         this.sealChainHeadRepository = sealChainHeadRepository;
@@ -79,6 +82,14 @@ public class DeliveryService {
     }
 
     public TrajectoryFraudService.Verdict updateCourierLocation(UUID deliveryId, Double latitude, Double longitude, User courier) {
+        return updateCourierLocation(deliveryId, latitude, longitude, courier, "API");
+    }
+
+    /**
+     * Same path with an explicit transport source (API, SIMULATED, MQTT) so the
+     * GPS time-series store can tag where a fix came from.
+     */
+    public TrajectoryFraudService.Verdict updateCourierLocation(UUID deliveryId, Double latitude, Double longitude, User courier, String source) {
         Delivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new IllegalArgumentException("Delivery not found"));
 
@@ -117,6 +128,10 @@ public class DeliveryService {
             verdict = scoreForFraud(delivery, latitude, longitude, courier);
         } catch (Exception e) {
             log.warn("fraud scoring failed for delivery {}: {}", deliveryId, e.toString());
+        }
+        if (gpsTimeSeriesStore != null && verdict != null && courier != null) {
+            gpsTimeSeriesStore.record(deliveryId, courier.getId(), source,
+                    latitude, longitude, verdict.speedMps(), verdict.score(), verdict.fraud());
         }
         return verdict;
     }
@@ -342,6 +357,32 @@ public class DeliveryService {
         DeliveryProofService.ChainVerification walked = proofService.verifyChain(merged);
         return new DeliveryProofService.ChainVerification(
                 walked.ok(), walked.sealed(), tombs.size(), walked.brokenAt(), walked.reason());
+    }
+
+    /** Compact chain head for external anchoring (CI): head hash, sequence and counts. */
+    public record ChainAnchor(boolean ok, String headHash, long lastSeq, int sealed,
+                              int tombstones, UUID brokenAt, String reason, String checkedAt) {
+    }
+
+    /**
+     * Head of the seal chain for an external anchor. Anyone with database
+     * access could rewrite the chain coherently; publishing this tuple outside
+     * the database (the CI workflow writes it into the repository) turns a
+     * coherent rewrite into a detectable one.
+     */
+    @Transactional(readOnly = true)
+    public ChainAnchor chainAnchor() {
+        DeliveryProofService.ChainVerification v = verifySealChain();
+        SealChainHead head = sealChainHeadRepository.findById(1L).orElse(null);
+        return new ChainAnchor(
+                v.ok(),
+                head == null ? null : head.getHeadHash(),
+                head == null ? 0L : head.getLastSeq(),
+                v.sealed(),
+                v.tombstones(),
+                v.brokenAt(),
+                v.reason(),
+                java.time.Instant.now().toString());
     }
 
     /**
@@ -594,11 +635,23 @@ public class DeliveryService {
      */
     @Transactional(readOnly = true)
     public String getHandoverCode(UUID deliveryId, User client) {
+        return getHandoverQr(deliveryId, client).code();
+    }
+
+    /** Rotating QR payload: current 6-digit code + when it expires. */
+    public record HandoverQr(String code, long expiresAtEpochSecond, int periodSeconds) {
+    }
+
+    public HandoverQr getHandoverQr(UUID deliveryId, User client) {
         DeliveryResponse d = getDeliveryForClient(deliveryId, client);
         if (d.getStatus() == DeliveryStatus.DELIVERED || d.getStatus() == DeliveryStatus.CANCELLED) {
             throw new IllegalArgumentException("No handover code for a closed delivery");
         }
-        return proofService.handoverCode(deliveryId);
+        long now = java.time.Instant.now().getEpochSecond();
+        return new HandoverQr(
+                proofService.handoverCodeAt(deliveryId, now),
+                proofService.handoverQrExpiresAtEpochSecond(now),
+                DeliveryProofService.HANDOVER_PERIOD_SECONDS);
     }
 
     @Transactional

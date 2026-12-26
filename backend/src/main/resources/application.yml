@@ -94,7 +94,29 @@ application:
     # Self-hosted routing engine (see docker-compose.yml). Used for pricing quotes
     # and for the auto-dispatcher's travel-time matrix.
     base-url: ${OSRM_BASE_URL:http://localhost:5000}
+  telemetry:
+    influx:
+      # GPS time-series store (InfluxDB 2.x). Off by default; docker-compose
+      # turns it on. Best-effort: an unavailable store never blocks a fix.
+      enabled: ${INFLUX_ENABLED:false}
+      url: ${INFLUX_URL:http://localhost:8086}
+      token: ${INFLUX_TOKEN:}
+      org: ${INFLUX_ORG:swiftdeliver}
+      bucket: ${INFLUX_BUCKET:gps}
+  mqtt:
+    # MQTT GPS ingress (Mosquitto). Semantic topic:
+    # swiftdeliver/v1/couriers/{courierId}/deliveries/{deliveryId}/position
+    enabled: ${MQTT_ENABLED:false}
+    broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: ${MQTT_CLIENT_ID:swiftdeliver-backend}
+    topic-filter: ${MQTT_TOPIC_FILTER:swiftdeliver/v1/couriers/+/deliveries/+/position}
   security:
+    oidc:
+      # Keycloak / OIDC resource-server mode. When enabled, bearer tokens are
+      # validated against the issuer below and the local JWT filter is disabled.
+      enabled: ${OIDC_ENABLED:false}
+      issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/swiftdeliver}
+      jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/swiftdeliver/protocol/openid-connect/certs}
     jwt:
       # Must be supplied in any real deployment. There is deliberately no
       # fallback value here: shipping a well-known signing key would let anyone

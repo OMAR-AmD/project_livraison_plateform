@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,6 +45,7 @@ public class TrajectoryReviewController {
                 .toList());
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ_TRAJECTORY')")
     @GetMapping("/{id}/trajectory-review")
     public ResponseEntity<TrajectoryReviewService.View> get(@PathVariable UUID id) {
         return reviews.find(id)
@@ -59,6 +61,7 @@ public class TrajectoryReviewController {
      * existed, and accepting a decision for a delivery nobody scored would create
      * a label with no run behind it.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'WRITE_REVIEW')")
     @PutMapping("/{id}/trajectory-review")
     public ResponseEntity<TrajectoryReviewService.View> save(
             @PathVariable UUID id,

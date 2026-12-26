@@ -7,6 +7,7 @@ import com.delivery.backend.modules.field.FieldTraceRecorder;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -48,6 +49,7 @@ public class CourierDeliveryController {
         return ResponseEntity.ok(deliveryService.getCourierStats(courier));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'UPDATE_STATUS')")
     @PatchMapping("/{id}/status")
     public ResponseEntity<DeliveryResponse> updateStatus(
             @PathVariable UUID id,
@@ -58,13 +60,15 @@ public class CourierDeliveryController {
                 request.getHandoverCode(), courier));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'UPDATE_LOCATION')")
     @PatchMapping("/{id}/location")
     public ResponseEntity<Void> updateLocation(
             @PathVariable UUID id,
             @Valid @RequestBody com.delivery.backend.modules.delivery.dto.LocationUpdateRequest request,
             @AuthenticationPrincipal User courier) {
         var verdict = deliveryService.updateCourierLocation(
-                id, request.getLatitude(), request.getLongitude(), courier);
+                id, request.getLatitude(), request.getLongitude(), courier,
+                request.getSource() == null ? "API" : request.getSource().name());
 
         // Opt-in, best-effort field collection (#5a): this never throws and never
         // delays the response. Only real GPS fixes count toward the 150-run target.

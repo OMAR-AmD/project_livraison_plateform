@@ -1,0 +1,107 @@
+{
+  "realm": "swiftdeliver",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 3600,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Platform administrator" },
+      { "name": "LIVREUR", "description": "Courier" },
+      { "name": "CLIENT", "description": "Client" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "swiftdeliver-frontend",
+      "name": "SwiftDeliver frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "swiftdeliver-backend",
+      "name": "SwiftDeliver backend (bearer-only)",
+      "enabled": true,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@swift.com",
+      "email": "admin@swift.com",
+      "firstName": "Amina",
+      "lastName": "Berrada",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "password123", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "courier1@swift.com",
+      "email": "courier1@swift.com",
+      "firstName": "Youssef",
+      "lastName": "Alaoui",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "password123", "temporary": false }],
+      "realmRoles": ["LIVREUR"]
+    },
+    {
+      "username": "courier2@swift.com",
+      "email": "courier2@swift.com",
+      "firstName": "Karim",
+      "lastName": "Naciri",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "password123", "temporary": false }],
+      "realmRoles": ["LIVREUR"]
+    },
+    {
+      "username": "client1@swift.com",
+      "email": "client1@swift.com",
+      "firstName": "Sara",
+      "lastName": "El Mansouri",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "password123", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    }
+  ]
+}

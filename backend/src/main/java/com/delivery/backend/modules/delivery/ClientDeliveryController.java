@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -47,6 +48,7 @@ public class ClientDeliveryController {
      * Captures payment for a created order. Only after this succeeds does the order
      * count towards revenue and get handed to the auto-dispatcher.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'PAY')")
     @PatchMapping("/{id}/pay")
     public ResponseEntity<DeliveryResponse> payDelivery(
             @PathVariable UUID id,
@@ -60,6 +62,7 @@ public class ClientDeliveryController {
         return ResponseEntity.ok(deliveryService.getDeliveriesForClient(client));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'CANCEL')")
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<DeliveryResponse> cancelDelivery(
             @PathVariable UUID id,
@@ -67,6 +70,7 @@ public class ClientDeliveryController {
         return ResponseEntity.ok(deliveryService.cancelDelivery(id, client));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteDelivery(
             @PathVariable UUID id,
@@ -75,6 +79,7 @@ public class ClientDeliveryController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ')")
     @GetMapping("/{id}/location")
     public ResponseEntity<com.delivery.backend.modules.delivery.dto.LocationUpdateRequest> getCourierLocation(
             @PathVariable UUID id,
@@ -86,6 +91,7 @@ public class ClientDeliveryController {
         return ResponseEntity.ok(loc);
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'RATE')")
     @PostMapping("/{id}/rate")
     public ResponseEntity<DeliveryResponse> rateDelivery(
             @PathVariable UUID id,
@@ -98,10 +104,15 @@ public class ClientDeliveryController {
      * The six-digit handover code the recipient shows at the door. Owner-only:
      * issued to the client who owns the order, verified from the courier side.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ')")
     @GetMapping("/{id}/handover-code")
-    public ResponseEntity<Map<String, String>> handoverCode(
+    public ResponseEntity<Map<String, Object>> handoverCode(
             @PathVariable UUID id,
             @AuthenticationPrincipal User client) {
-        return ResponseEntity.ok(Map.of("code", deliveryService.getHandoverCode(id, client)));
+        DeliveryService.HandoverQr qr = deliveryService.getHandoverQr(id, client);
+        return ResponseEntity.ok(Map.of(
+                "code", qr.code(),
+                "expiresAt", qr.expiresAtEpochSecond(),
+                "periodSeconds", qr.periodSeconds()));
     }
 }

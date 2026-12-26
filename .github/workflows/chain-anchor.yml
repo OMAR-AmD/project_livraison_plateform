@@ -1,0 +1,60 @@
+name: Chain anchor
+
+# Publishes the seal-chain head outside the database by appending it to
+# docs/architecture/chain-anchors.jsonl and committing that file. Once a head
+# is in the repository, a coherent rewrite of the database chain is detectable
+# (sequence going backwards, or the same sequence with a different hash).
+#
+# Needs repository secrets DEPLOY_URL (e.g. https://api.example.com/api/v1),
+# ADMIN_EMAIL and ADMIN_PASSWORD. Without DEPLOY_URL the job is a no-op so forks
+# and PRs stay green.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Append the chain head anchor
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOY_URL:-}" ]; then
+            echo "DEPLOY_URL secret is not set - skipping the anchor."
+            exit 0
+          fi
+          python scripts/anchor_chain.py \
+            --base-url "$DEPLOY_URL" \
+            --email "${ADMIN_EMAIL:-admin@swift.com}" \
+            --password "$ADMIN_PASSWORD" \
+            --file docs/architecture/chain-anchors.jsonl
+
+      - name: Commit a new anchor
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- docs/architecture/chain-anchors.jsonl; then
+            echo "no new anchor to commit"
+            exit 0
+          fi
+          git config user.name "chain-anchor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/architecture/chain-anchors.jsonl
+          git commit -m "chore(security): anchor seal chain head"
+          git push

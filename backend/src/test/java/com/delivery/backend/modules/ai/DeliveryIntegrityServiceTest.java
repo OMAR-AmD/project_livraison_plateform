@@ -28,6 +28,7 @@ class DeliveryIntegrityServiceTest {
     private FraudTrailStore trailStore;
     private TrajectoryReviewRepository reviews;
     private RouteDeviationService routeDeviation;
+    private CourierBaselineService courierBaseline;
     private DeliveryIntegrityService service;
 
     @BeforeEach
@@ -37,12 +38,17 @@ class DeliveryIntegrityServiceTest {
         trailStore = mock(FraudTrailStore.class);
         reviews = mock(TrajectoryReviewRepository.class);
         routeDeviation = mock(RouteDeviationService.class);
+        courierBaseline = mock(CourierBaselineService.class);
         // Default: no breadcrumb trail, so route deviation is unavailable and the
         // existing assertions about the other six signals stay intact.
         when(routeDeviation.signalFor(any(Delivery.class))).thenReturn(
                 new DeliveryIntegrityService.Signal("ROUTE_DEVIATION", "Route deviation",
                         DeliveryIntegrityService.SignalState.UNAVAILABLE, "stub"));
-        service = new DeliveryIntegrityService(deliveries, deliveryService, trailStore, reviews, routeDeviation);
+        when(courierBaseline.evaluate(any(Delivery.class))).thenReturn(
+                new DeliveryIntegrityService.Signal("COURIER_BASELINE", "Courier baseline (UEBA)",
+                        DeliveryIntegrityService.SignalState.UNAVAILABLE, "stub"));
+        service = new DeliveryIntegrityService(deliveries, deliveryService, trailStore, reviews,
+                routeDeviation, courierBaseline);
     }
 
     private static FraudTrailStore.Trail trail(UUID deliveryId, boolean flagged) {

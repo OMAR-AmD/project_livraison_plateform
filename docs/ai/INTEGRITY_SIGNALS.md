@@ -33,6 +33,18 @@ health.
 | `PROOF_SEAL` | HMAC re-derivation via `DeliveryService.getProof` | marked `DELIVERED` with no sealed proof, or the seal no longer matches its fields |
 | `CUSTOMER_RATING` | `rating` / `reviewComment` | customer rated the delivery ≤ 2/5 (a complaint, not proof) |
 | `COURIER_HISTORY` | prior rows in `trajectory_reviews` for the same courier | any prior `CONFIRMED` review; `CLEAR` when there are only dismissed reviews |
+| `COURIER_BASELINE` | per-courier UEBA: this run's detour ratio vs the courier's own median over prior `route_deviation_snapshots` | current detour ratio ≥ 1.5× the courier's median (and > 1.0), with at least 3 prior runs; `CLEAR` within 1.2×; `NEUTRAL` otherwise |
+
+## Per-courier baseline (UEBA-lite)
+
+Global thresholds judge every courier by the same rule. `COURIER_BASELINE`
+compares the current run's detour ratio with the median of the courier's own
+recorded runs (`route_deviation_snapshots`, written at completion). It needs at
+least 3 prior runs; with fewer, or before the current run has a snapshot, it
+reports `NEUTRAL`. A courier whose normal route is simply longer is no longer
+flagged for being consistent — and a courier whose habit is bad is judged
+against that habit. Honest limit: until a real field pilot exists these
+baselines are built from demo/simulated runs.
 
 ## Route deviation
 

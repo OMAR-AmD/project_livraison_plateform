@@ -99,6 +99,7 @@ class SealChainWiringTest {
                 headRepository,
                 tombRepository,
                 null,
+                null,
                 null);
     }
 
@@ -419,7 +420,7 @@ class SealChainWiringTest {
                 mock(SimpMessagingTemplate.class), new ObjectMapper(),
                 mock(RouteOptimizationService.class), mock(PricingService.class),
                 mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proof,
-                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null, null);
+                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null, null, null);
 
         Delivery delivery = inTransitOrder();
         when(headRepository.lockHead()).thenReturn(Optional.of(head(null, 0)));
@@ -551,7 +552,7 @@ class SealChainWiringTest {
                 mock(SimpMessagingTemplate.class), new ObjectMapper(),
                 mock(RouteOptimizationService.class), mock(PricingService.class),
                 mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proofService,
-                limiter, headRepository, tombRepository, null, null);
+                limiter, headRepository, tombRepository, null, null, null);
 
         Delivery delivery = inTransitOrder();
         String code = proofService.handoverCode(delivery.getId());

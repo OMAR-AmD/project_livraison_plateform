@@ -5,6 +5,7 @@ import com.delivery.backend.modules.delivery.dto.CourierAssignmentRequest;
 import com.delivery.backend.modules.delivery.dto.DeliveryResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class AdminDeliveryController {
         return ResponseEntity.ok(deliveryService.getAllDeliveries());
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'ASSIGN')")
     @PatchMapping("/{id}/assign")
     public ResponseEntity<DeliveryResponse> assignCourier(
             @PathVariable UUID id,
@@ -36,6 +38,7 @@ public class AdminDeliveryController {
         return ResponseEntity.ok(deliveryService.assignCourier(id, request.getCourierId()));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'UPDATE_STATUS')")
     @PatchMapping("/{id}/status")
     public ResponseEntity<DeliveryResponse> updateStatus(
             @PathVariable UUID id,
@@ -48,11 +51,13 @@ public class AdminDeliveryController {
      * PENDING with no courier, so the next paid order — or another manual
      * assignment — can pick it up.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'ASSIGN')")
     @DeleteMapping("/{id}/assign")
     public ResponseEntity<DeliveryResponse> unassignCourier(@PathVariable UUID id) {
         return ResponseEntity.ok(deliveryService.unassignCourier(id));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ')")
     @GetMapping("/{id}/location")
     public ResponseEntity<com.delivery.backend.modules.delivery.dto.LocationUpdateRequest> getCourierLocation(
             @PathVariable UUID id) {
@@ -81,6 +86,7 @@ public class AdminDeliveryController {
         return ResponseEntity.ok(routeOptimizationService.optimizeDeliveries(lat, lng, courierDeliveries));
     }
 
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteDelivery(@PathVariable UUID id) {
         deliveryService.deleteDelivery(id);
@@ -124,6 +130,7 @@ public class AdminDeliveryController {
      * honnête — un tableau de bord qui afficherait une courbe plate pour une
      * livraison que le modèle n'a jamais vue ferait croire à une mesure.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ_TRAJECTORY')")
     @GetMapping("/{id}/fraud-trail")
     public ResponseEntity<FraudTrailStore.Trail> getFraudTrail(@PathVariable UUID id) {
         FraudTrailStore.Trail trail = fraudTrailStore.trail(id);
@@ -147,6 +154,7 @@ public class AdminDeliveryController {
      * honest courier of tampering. Neither is acceptable, so the absence is its
      * own answer.
      */
+    @PreAuthorize("@abac.can(authentication.principal, #id, 'READ')")
     @GetMapping("/{id}/proof")
     public ResponseEntity<DeliveryService.DeliveryProofView> getProof(@PathVariable UUID id) {
         DeliveryService.DeliveryProofView proof = deliveryService.getProof(id);
@@ -166,6 +174,12 @@ public class AdminDeliveryController {
      * disagree with. This is the read side of the November seal-chaining bar;
      * December anchors this result's head outside the database.
      */
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/proof-chain/anchor")
+    public ResponseEntity<DeliveryService.ChainAnchor> chainAnchor() {
+        return ResponseEntity.ok(deliveryService.chainAnchor());
+    }
+
     @GetMapping("/proof-chain")
     public ResponseEntity<DeliveryProofService.ChainVerification> verifyProofChain() {
         return ResponseEntity.ok(deliveryService.verifySealChain());

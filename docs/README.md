@@ -39,6 +39,8 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 
 | File | What it is |
 | :--- | :--- |
+| [`architecture/ABAC.md`](architecture/ABAC.md) | Attribute-Based Access Control: subject/resource/action attributes and policy matrix |
+| [`architecture/MQTT_TOPICS.md`](architecture/MQTT_TOPICS.md) | Semantic MQTT topic grammar for GPS telemetry |
 | [`architecture/PROJECT_OVERVIEW.md`](architecture/PROJECT_OVERVIEW.md) | The whole platform in one document |
 | [`architecture/SYSTEM_ARCHITECTURE.md`](architecture/SYSTEM_ARCHITECTURE.md) | Module map, data flows, AI subsystem |
 | [`architecture/SWIFTDELIVER_REPORT.md`](architecture/SWIFTDELIVER_REPORT.md) | Project report (innovation, baseline, limits) |
@@ -52,6 +54,8 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 | [`operations/DEMO.md`](operations/DEMO.md) | Ten-minute demo runbook |
 | [`operations/DEPLOY.md`](operations/DEPLOY.md) | Public-cloud deployment on a free tier |
 | [`operations/FIELD_COLLECTION.md`](operations/FIELD_COLLECTION.md) | Opt-in field collection runbook (0/150, disabled by default) |
+| [`operations/KEYCLOAK.md`](operations/KEYCLOAK.md) | Keycloak/OIDC resource-server mode, realm and mapping |
+| [`operations/LOAD_TEST.md`](operations/LOAD_TEST.md) | Load probe results and the VPS decision |
 | [`operations/RAG_FILES.md`](operations/RAG_FILES.md) · [`RAG_FILES.zip`](operations/RAG_FILES.zip) | RAG assistant bundle and explanation |
 
 ## Project history

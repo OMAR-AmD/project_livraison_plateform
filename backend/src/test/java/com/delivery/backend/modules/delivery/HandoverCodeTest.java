@@ -77,6 +77,32 @@ class HandoverCodeTest {
         assertEquals(String.format("%06d", code % 1_000_000), proofs.handoverCode(D1));
     }
 
+    @Test
+    @DisplayName("the rotating code changes per step and verifies within one step of skew")
+    void rotatingCodeWindow() {
+        long now = java.time.Instant.now().getEpochSecond();
+        String current = proofs.handoverCodeAt(D1, now);
+        assertTrue(current.matches("\\d{6}"));
+        assertTrue(proofs.verifyHandoverCode(D1, current), "current rotating code is accepted");
+
+        String previous = proofs.handoverCodeAt(D1, now - DeliveryProofService.HANDOVER_PERIOD_SECONDS);
+        assertTrue(proofs.verifyHandoverCode(D1, previous), "previous step accepted for clock skew");
+        String next = proofs.handoverCodeAt(D1, now + DeliveryProofService.HANDOVER_PERIOD_SECONDS);
+        assertTrue(proofs.verifyHandoverCode(D1, next), "next step accepted for clock skew");
+
+        String tooOld = proofs.handoverCodeAt(D1, now - 4 * DeliveryProofService.HANDOVER_PERIOD_SECONDS);
+        assertFalse(proofs.verifyHandoverCode(D1, tooOld), "a code from four steps ago is stale");
+        assertFalse(proofs.verifyHandoverCode(D2, current), "a rotating code stays bound to its delivery");
+    }
+
+    @Test
+    @DisplayName("the expiry is the next 30-second boundary")
+    void expiryIsNextBoundary() {
+        assertEquals(60L, proofs.handoverQrExpiresAtEpochSecond(45));
+        assertEquals(60L, proofs.handoverQrExpiresAtEpochSecond(59));
+        assertEquals(90L, proofs.handoverQrExpiresAtEpochSecond(60));
+    }
+
     private static byte[] hmac(byte[] key, String message) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(key, "HmacSHA256"));

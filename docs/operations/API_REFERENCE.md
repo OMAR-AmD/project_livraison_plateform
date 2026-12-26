@@ -155,6 +155,13 @@ guessed delivery id is real.
 Rates a delivered order (`rating` 1–5, optional `reviewComment`). Rejected if
 the delivery is not `DELIVERED`, is not the caller's, or has already been rated.
 
+### `GET /client/deliveries/{id}/handover-code`
+Rotating handover code shown to the client at the door. Returns
+`{ "code": "123456", "expiresAt": <epoch seconds>, "periodSeconds": 30 }`.
+The code is HMAC-derived per delivery and per 30-second time step (TOTP-style);
+the server accepts the current step ±1 for clock skew plus the legacy static
+code. Refused once the order is `DELIVERED` or `CANCELLED`.
+
 ### `DELETE /client/deliveries/{id}`
 Permanently removes one of the caller's own `DELIVERED` or `CANCELLED` orders.
 Returns `204`.
@@ -289,6 +296,27 @@ courier can recompute it — which is what makes it evidence rather than a check
 Returns `409` when the delivery was never sealed, rather than `200` with
 `verified: false`: an unsealed delivery is not a forged one.
 
+### `GET /admin/deliveries/proof-chain`
+Walks the whole seal chain and reports `{ ok, sealed, tombstones, brokenAt, reason }`.
+
+### `GET /admin/deliveries/proof-chain/anchor`
+Compact chain head for external anchoring: `{ ok, headHash, lastSeq, sealed,
+tombstones, brokenAt, reason, checkedAt }`. The scheduled workflow
+`.github/workflows/chain-anchor.yml` runs `scripts/anchor_chain.py` and appends
+this tuple to `docs/architecture/chain-anchors.jsonl`; a rewritten database
+chain is then detectable (sequence going backwards, or same sequence with a
+different hash).
+
+### `GET /admin/deliveries/{id}/gps-history?limit=200`
+GPS fixes of one delivery replayed from the InfluxDB time series (`gps_fix`
+measurement): `{ deliveryId, enabled, count, points: [{ at, lat, lng,
+speedMps, score, flagged }] }`. Empty `points` when the store is disabled or
+unreachable.
+
+> **Access control:** resource endpoints enforce attribute-based rules
+> (`security/AbacPolicy.java`): ownership, assignment and delivery state on top
+> of the role gate. See [`../architecture/ABAC.md`](../architecture/ABAC.md).
+
 > **Naming (legacy):** the paths below and the `fraud` JSON field keep their
 > original names for compatibility. They mean **trajectory anomaly**, not a
 > fraud finding. See `../GLOSSARY.md`; Phase 2 will rename them.
@@ -347,6 +375,7 @@ model. Each signal carries a `code`, `label`, `state` (`RAISED`, `CLEAR`,
 | `PROOF_SEAL` | HMAC re-derivation via `getProof` | marked `DELIVERED` without a seal, or seal mismatch |
 | `CUSTOMER_RATING` | customer rating / comment | rating ≤ 2/5 |
 | `COURIER_HISTORY` | prior `trajectory_reviews` for the courier | any prior `CONFIRMED` review |
+| `COURIER_BASELINE` | courier's own median detour ratio from prior snapshots | current detour ≥ 1.5× their median, with ≥ 3 prior runs |
 
 `UNAVAILABLE` means there was no evidence to check (trail expired, not sealed,
 no rating, no courier, no prior reviews) and is excluded from `availableCount`.

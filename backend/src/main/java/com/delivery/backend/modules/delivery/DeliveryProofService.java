@@ -186,8 +186,41 @@ public class DeliveryProofService {
      * proves code-presence, GPS proves place, and the proof records which
      * factors sealed it.
      */
+    /** Rotation period of the QR handover code (seconds). */
+    public static final int HANDOVER_PERIOD_SECONDS = 30;
+
+    /** Accepted clock skew around the current step: previous and next step. */
+    private static final long HANDOVER_SKEW_STEPS = 1;
+
+    /**
+     * Legacy static six-digit handover code. Kept verifiable so a code issued
+     * before rotation was introduced still closes its delivery.
+     */
     public String handoverCode(UUID deliveryId) {
-        byte[] mac = hmacRaw(handoverKey, "swiftdeliver/handover/v1|" + deliveryId);
+        return truncate(hmacRaw(handoverKey, "swiftdeliver/handover/v1|" + deliveryId));
+    }
+
+    /**
+     * Rotating handover code for the 30-second window containing
+     * {@code epochSeconds}. A screenshot of this QR goes stale within half a
+     * minute; the courier's scanner reads the current one.
+     */
+    public String handoverCodeAt(UUID deliveryId, long epochSeconds) {
+        return rotatingCodeForStep(deliveryId, Math.floorDiv(epochSeconds, HANDOVER_PERIOD_SECONDS));
+    }
+
+    /** Epoch second at which the code for {@code epochSeconds} stops being current. */
+    public long handoverQrExpiresAtEpochSecond(long epochSeconds) {
+        long step = Math.floorDiv(epochSeconds, HANDOVER_PERIOD_SECONDS);
+        return (step + 1) * HANDOVER_PERIOD_SECONDS;
+    }
+
+    private String rotatingCodeForStep(UUID deliveryId, long step) {
+        return truncate(hmacRaw(handoverKey,
+                "swiftdeliver/handover/v2|" + deliveryId + "|" + step));
+    }
+
+    private static String truncate(byte[] mac) {
         int offset = mac[mac.length - 1] & 0x0F;
         int code = ((mac[offset] & 0x7F) << 24)
                 | ((mac[offset + 1] & 0xFF) << 16)
@@ -196,14 +229,24 @@ public class DeliveryProofService {
         return String.format("%06d", code % 1_000_000);
     }
 
-    /** Constant-time comparison; anything malformed is simply not the code. */
+    /**
+     * Constant-time comparison against the legacy static code and against the
+     * rotating code of the current step ± one step of clock skew. All candidates
+     * are evaluated (no early exit) so timing does not reveal which matched.
+     */
     public boolean verifyHandoverCode(UUID deliveryId, String code) {
         if (code == null || !code.trim().matches("\\d{6}")) {
             return false;
         }
-        byte[] expected = handoverCode(deliveryId).getBytes(StandardCharsets.UTF_8);
         byte[] actual = code.trim().getBytes(StandardCharsets.UTF_8);
-        return MessageDigest.isEqual(expected, actual);
+        boolean match = MessageDigest.isEqual(
+                handoverCode(deliveryId).getBytes(StandardCharsets.UTF_8), actual);
+        long step = Math.floorDiv(java.time.Instant.now().getEpochSecond(), HANDOVER_PERIOD_SECONDS);
+        for (long s = step - HANDOVER_SKEW_STEPS; s <= step + HANDOVER_SKEW_STEPS; s++) {
+            match |= MessageDigest.isEqual(
+                    rotatingCodeForStep(deliveryId, s).getBytes(StandardCharsets.UTF_8), actual);
+        }
+        return match;
     }
 
     /**

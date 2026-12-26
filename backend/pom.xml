@@ -76,6 +76,19 @@
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
 
+		<!-- MQTT GPS telemetry ingress (Mosquitto, see MqttGpsSubscriber). -->
+		<dependency>
+			<groupId>org.eclipse.paho</groupId>
+			<artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+			<version>1.2.5</version>
+		</dependency>
+
+		<!-- Keycloak/OIDC resource-server mode, enabled by OIDC_ENABLED=true. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+		</dependency>
+
 		<!--
 			OR-Tools: `ortools-java` provides the Java API plus the Linux and macOS
 			native solvers transitively. The Windows native solver is added by the

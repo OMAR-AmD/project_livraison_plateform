@@ -86,6 +86,71 @@ services:
     command: osrm-routed --algorithm mld /data/map.osrm
 
   # ----------------------------------------
+  # InfluxDB (GPS time-series store)
+  # ----------------------------------------
+  # Every IN_TRANSIT GPS fix is appended to a time-series bucket (measurement
+  # gps_fix). Best-effort: an unavailable store never blocks a broadcast.
+  influxdb:
+    image: influxdb:2.7
+    container_name: delivery_influxdb
+    restart: always
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USERNAME:-admin}
+      # Local demo defaults: InfluxDB is not part of the production blueprint.
+      # Override these in .env for anything shared.
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:-swiftdeliver-influx-demo}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-swiftdeliver}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET:-gps}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:-swiftdeliver-influx-token-demo}
+    volumes:
+      - influxdata:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ----------------------------------------
+  # Mosquitto (MQTT broker for GPS telemetry)
+  # ----------------------------------------
+  # Semantic topics: swiftdeliver/v1/couriers/{courierId}/deliveries/{deliveryId}/position
+  # (see docs/architecture/MQTT_TOPICS.md). The local demo config is anonymous
+  # so the simulator works out of the box; a shared broker needs auth + TLS + ACLs.
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: delivery_mosquitto
+    restart: always
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  # ----------------------------------------
+  # Keycloak (optional identity provider)
+  # ----------------------------------------
+  # Only started with `docker compose --profile keycloak up -d keycloak`.
+  # The default stack keeps local JWT auth; enabling OIDC is documented in
+  # docs/operations/KEYCLOAK.md.
+  keycloak:
+    profiles: ["keycloak"]
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: delivery_keycloak
+    restart: always
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./infra/keycloak/realm-swiftdeliver.json:/opt/keycloak/data/import/realm-swiftdeliver.json:ro
+
+  # ----------------------------------------
   # Backend (Spring Boot + the trajectory fraud model)
   # ----------------------------------------
   backend:
@@ -142,6 +207,23 @@ services:
       FIELD_COLLECTION_REQUIRE_CONSENT: "${FIELD_COLLECTION_REQUIRE_CONSENT:-true}"
       FIELD_COLLECTION_RETENTION_DAYS: "${FIELD_COLLECTION_RETENTION_DAYS:-90}"
       FIELD_COLLECTION_TARGET_RUNS: "${FIELD_COLLECTION_TARGET_RUNS:-150}"
+      # GPS time-series store (InfluxDB) — best-effort, never blocks a fix.
+      INFLUX_ENABLED: "true"
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: "${INFLUX_TOKEN:-swiftdeliver-influx-token-demo}"
+      INFLUX_ORG: "${INFLUX_ORG:-swiftdeliver}"
+      INFLUX_BUCKET: "${INFLUX_BUCKET:-gps}"
+      # MQTT GPS ingress (Mosquitto): consumes semantic position topics and
+      # reuses the HTTP GPS path (Redis trail, scoring, route breadcrumbs).
+      MQTT_ENABLED: "true"
+      MQTT_BROKER_URL: tcp://mosquitto:1883
+      # OIDC (Keycloak) is opt-in: OIDC_ENABLED=false by default, so these URLs
+      # stay inert until the keycloak profile is started and OIDC_ENABLED=true
+      # (docs/operations/KEYCLOAK.md). The JWKS URI is the internal service
+      # address while the issuer is the public URL that appears in tokens.
+      OIDC_ENABLED: "${OIDC_ENABLED:-false}"
+      OIDC_ISSUER_URI: "${OIDC_ISSUER_URI:-http://localhost:8081/realms/swiftdeliver}"
+      OIDC_JWK_SET_URI: "${OIDC_JWK_SET_URI:-http://keycloak:8080/realms/swiftdeliver/protocol/openid-connect/certs}"
       # The container must not silently keep a localhost-only CORS allowlist.
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,https://swiftdeliver-frontend.onrender.com}"
       SPRING_PROFILES_ACTIVE: demo
@@ -225,3 +307,4 @@ volumes:
   pgdata:
   redisdata:
   osrmdata:
+  influxdata:
