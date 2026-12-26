@@ -93,6 +93,14 @@ export async function loginUser(email, password) {
 }
 
 /**
+ * Public OIDC configuration: { enabled, issuer?, clientId? }.
+ * When enabled the login page runs the Authorization Code + PKCE flow.
+ */
+export async function authOidcConfig() {
+  return apiFetch('/auth/oidc-config');
+}
+
+/**
  * Create a new account.
  * @returns {{ token: string, email: string, role: string }}
  */

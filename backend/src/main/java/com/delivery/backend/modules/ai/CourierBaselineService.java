@@ -65,11 +65,17 @@ public class CourierBaselineService {
         List<RouteDeviationSnapshot> prior = priorIds.isEmpty()
                 ? List.of()
                 : snapshots.findByDeliveryIdIn(priorIds);
+        List<RouteDeviationSnapshot> fieldPrior = prior.stream()
+                .filter(s -> "FIELD".equals(s.getDataSource()))
+                .toList();
 
-        if (prior.size() < MIN_BASELINE_RUNS) {
+        if (fieldPrior.size() < MIN_BASELINE_RUNS) {
+            String provisional = prior.isEmpty() ? ""
+                    : " Provisional data: " + prior.size()
+                    + " simulated/demo run(s) present but not used as a field baseline.";
             return signal(DeliveryIntegrityService.SignalState.NEUTRAL,
-                    "Not enough route history (" + prior.size() + " prior runs; need "
-                            + MIN_BASELINE_RUNS + ").");
+                    "Not enough real field history (" + fieldPrior.size() + " field runs; need "
+                            + MIN_BASELINE_RUNS + ")." + provisional);
         }
 
         Optional<RouteDeviationSnapshot> currentOpt = deliveryId == null
@@ -77,19 +83,25 @@ public class CourierBaselineService {
                 : snapshots.findByDeliveryId(deliveryId);
         if (currentOpt.isEmpty()) {
             return signal(DeliveryIntegrityService.SignalState.NEUTRAL,
-                    "Baseline has " + prior.size() + " prior runs; no route-deviation snapshot for this run yet.");
+                    "Field baseline has " + fieldPrior.size() + " runs; no route-deviation snapshot for this run yet.");
+        }
+        RouteDeviationSnapshot current = currentOpt.get();
+        if (!"FIELD".equals(current.getDataSource())) {
+            String source = current.getDataSource() == null ? "unknown" : current.getDataSource();
+            return signal(DeliveryIntegrityService.SignalState.NEUTRAL,
+                    "This run is " + source + "-sourced, not a field run; the field baseline is not applied to it.");
         }
 
-        double current = currentOpt.get().getDetourRatio();
-        double median = median(prior.stream().map(RouteDeviationSnapshot::getDetourRatio).toList());
+        double currentRatio = current.getDetourRatio();
+        double median = median(fieldPrior.stream().map(RouteDeviationSnapshot::getDetourRatio).toList());
         if (median <= 0.0) {
             return signal(DeliveryIntegrityService.SignalState.NEUTRAL,
-                    "Courier baseline detour ratio is not usable yet.");
+                    "Courier field baseline detour ratio is not usable yet.");
         }
 
-        double factor = current / median;
+        double factor = currentRatio / median;
         DeliveryIntegrityService.SignalState state;
-        if (factor >= RAISE_FACTOR && current > 1.0) {
+        if (factor >= RAISE_FACTOR && currentRatio > 1.0) {
             state = DeliveryIntegrityService.SignalState.RAISED;
         } else if (factor <= CLEAR_FACTOR) {
             state = DeliveryIntegrityService.SignalState.CLEAR;
@@ -97,8 +109,8 @@ public class CourierBaselineService {
             state = DeliveryIntegrityService.SignalState.NEUTRAL;
         }
         String detail = String.format(Locale.ROOT,
-                "Detour ratio %.2f this run vs courier median %.2f over %d prior runs (%.2fx).",
-                current, median, prior.size(), factor);
+                "Detour ratio %.2f this run vs courier median %.2f over %d real field runs (%.2fx).",
+                currentRatio, median, fieldPrior.size(), factor);
         return signal(state, detail);
     }
 

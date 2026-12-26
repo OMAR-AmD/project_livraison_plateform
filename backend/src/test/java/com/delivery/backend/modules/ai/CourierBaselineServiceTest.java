@@ -48,11 +48,16 @@ class CourierBaselineServiceTest {
         return d;
     }
 
-    private RouteDeviationSnapshot snapshot(UUID deliveryId, double detourRatio) {
+    private static RouteDeviationSnapshot snapshot(UUID deliveryId, double detourRatio) {
+        return snapshotWithSource(deliveryId, detourRatio, "FIELD");
+    }
+
+    private static RouteDeviationSnapshot snapshotWithSource(UUID deliveryId, double detourRatio, String source) {
         RouteDeviationSnapshot s = new RouteDeviationSnapshot();
         s.setDeliveryId(deliveryId);
         s.setDetourRatio(detourRatio);
         s.setState("CLEAR");
+        s.setDataSource(source);
         return s;
     }
 
@@ -80,7 +85,7 @@ class CourierBaselineServiceTest {
         assertEquals("COURIER_BASELINE", signal.code());
         assertEquals(DeliveryIntegrityService.SignalState.RAISED, signal.state());
         assertTrue(signal.detail().contains("1.80x"));
-        assertTrue(signal.detail().contains("3 prior runs"));
+        assertTrue(signal.detail().contains("3 real field runs"));
     }
 
     @Test
@@ -125,7 +130,7 @@ class CourierBaselineServiceTest {
         DeliveryIntegrityService.Signal signal = service.evaluate(current);
 
         assertEquals(DeliveryIntegrityService.SignalState.NEUTRAL, signal.state());
-        assertTrue(signal.detail().contains("Not enough route history"));
+        assertTrue(signal.detail().contains("Not enough real field history"));
     }
 
     @Test
@@ -138,6 +143,42 @@ class CourierBaselineServiceTest {
         Delivery orphan = new Delivery("x", "p", "d", null);
         orphan.setId(UUID.randomUUID());
         assertEquals(DeliveryIntegrityService.SignalState.UNAVAILABLE, service.evaluate(orphan).state());
+    }
+
+    @Test
+    @DisplayName("simulated runs are never used as a field baseline; the signal stays provisional neutral")
+    void simulatedRunsAreNotAFieldBaseline() {
+        List<Delivery> all = new ArrayList<>();
+        all.add(current);
+        List<RouteDeviationSnapshot> prior = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Delivery d = priorDelivery();
+            all.add(d);
+            prior.add(snapshotWithSource(d.getId(), 1.0, "SIMULATED"));
+        }
+        when(deliveries.findByCourierOrderByCreatedAtDesc(courier)).thenReturn(all);
+        when(snapshots.findByDeliveryIdIn(anyList())).thenReturn(prior);
+        when(snapshots.findByDeliveryId(currentId))
+                .thenReturn(Optional.of(snapshotWithSource(currentId, 2.0, "SIMULATED")));
+
+        DeliveryIntegrityService.Signal signal = service.evaluate(current);
+
+        assertEquals(DeliveryIntegrityService.SignalState.NEUTRAL, signal.state());
+        assertTrue(signal.detail().contains("Not enough real field history"));
+        assertTrue(signal.detail().contains("simulated/demo"));
+    }
+
+    @Test
+    @DisplayName("a field baseline is not applied to a simulated current run")
+    void fieldBaselineSkipsSimulatedCurrentRun() {
+        stubPriorSnapshots(1.0, 1.0, 1.0);
+        when(snapshots.findByDeliveryId(currentId))
+                .thenReturn(Optional.of(snapshotWithSource(currentId, 2.0, "SIMULATED")));
+
+        DeliveryIntegrityService.Signal signal = service.evaluate(current);
+
+        assertEquals(DeliveryIntegrityService.SignalState.NEUTRAL, signal.state());
+        assertTrue(signal.detail().contains("SIMULATED-sourced"));
     }
 
     @Test

@@ -125,9 +125,12 @@ services:
     container_name: delivery_mosquitto
     restart: always
     ports:
-      - "1883:1883"
+      # Bound to host loopback only: the broker is not exposed on the network.
+      - "127.0.0.1:1883:1883"
     volumes:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/passwd:/mosquitto/config/passwd:ro
+      - ./infra/mosquitto/acl:/mosquitto/config/acl:ro
 
   # ----------------------------------------
   # Keycloak (optional identity provider)
@@ -215,8 +218,11 @@ services:
       INFLUX_BUCKET: "${INFLUX_BUCKET:-gps}"
       # MQTT GPS ingress (Mosquitto): consumes semantic position topics and
       # reuses the HTTP GPS path (Redis trail, scoring, route breadcrumbs).
+      # The broker requires authentication; the backend user may only read.
       MQTT_ENABLED: "true"
       MQTT_BROKER_URL: tcp://mosquitto:1883
+      MQTT_USERNAME: backend
+      MQTT_PASSWORD: "${MQTT_PASSWORD:-swiftdeliver-mqtt-demo}"
       # OIDC (Keycloak) is opt-in: OIDC_ENABLED=false by default, so these URLs
       # stay inert until the keycloak profile is started and OIDC_ENABLED=true
       # (docs/operations/KEYCLOAK.md). The JWKS URI is the internal service
@@ -271,6 +277,7 @@ services:
         # are build arguments rather than runtime environment variables.
         BACKEND_URL: http://backend:8080
         OSRM_URL: http://osrm:5000
+        OIDC_ORIGIN: "${OIDC_ORIGIN:-http://localhost:8081}"
     image: swiftdeliver/frontend:latest
     container_name: delivery_frontend
     restart: always

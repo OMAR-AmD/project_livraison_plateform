@@ -38,13 +38,22 @@ public class RouteBreadcrumbStore {
         this.redis = redis;
     }
 
-    public record Breadcrumb(long at, double lat, double lng) {
+    public record Breadcrumb(long at, double lat, double lng, String source) {
     }
 
-    /** Records one fix. Never throws: a lost breadcrumb must not cost a broadcast. */
+    /** Backwards-compatible overload: unknown transport is tagged API. */
     public void record(UUID deliveryId, double lat, double lng, long at) {
+        record(deliveryId, lat, lng, at, "API");
+    }
+
+    /**
+     * Records one fix with its transport source (FIELD, SIMULATED, MQTT, API).
+     * Never throws: a lost breadcrumb must not cost a broadcast.
+     */
+    public void record(UUID deliveryId, double lat, double lng, long at, String source) {
         try {
-            String json = mapper.writeValueAsString(new Breadcrumb(at, lat, lng));
+            String src = (source == null || source.isBlank()) ? "UNKNOWN" : source;
+            String json = mapper.writeValueAsString(new Breadcrumb(at, lat, lng, src));
             String key = KEY_PREFIX + deliveryId;
             // LPUSH prepends, like the score trail; path() reverses before reading.
             redis.opsForList().leftPush(key, json);
@@ -76,10 +85,12 @@ public class RouteBreadcrumbStore {
             try {
                 JsonNode n = mapper.readTree(s);
                 if (n.hasNonNull("lat") && n.hasNonNull("lng")) {
+                    String source = n.hasNonNull("source") ? n.get("source").asText() : "UNKNOWN";
                     out.add(new Breadcrumb(
                             n.path("at").asLong(),
                             n.path("lat").asDouble(),
-                            n.path("lng").asDouble()));
+                            n.path("lng").asDouble(),
+                            source));
                 }
             } catch (Exception ignored) {
                 // One corrupt breadcrumb must not drop the rest of the path.

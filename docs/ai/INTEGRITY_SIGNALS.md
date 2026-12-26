@@ -33,26 +33,38 @@ health.
 | `PROOF_SEAL` | HMAC re-derivation via `DeliveryService.getProof` | marked `DELIVERED` with no sealed proof, or the seal no longer matches its fields |
 | `CUSTOMER_RATING` | `rating` / `reviewComment` | customer rated the delivery ≤ 2/5 (a complaint, not proof) |
 | `COURIER_HISTORY` | prior rows in `trajectory_reviews` for the same courier | any prior `CONFIRMED` review; `CLEAR` when there are only dismissed reviews |
-| `COURIER_BASELINE` | per-courier UEBA: this run's detour ratio vs the courier's own median over prior `route_deviation_snapshots` | current detour ratio ≥ 1.5× the courier's median (and > 1.0), with at least 3 prior runs; `CLEAR` within 1.2×; `NEUTRAL` otherwise |
+| `COURIER_BASELINE` | per-courier UEBA: this run's detour ratio vs the courier's own median over prior **FIELD** `route_deviation_snapshots` | current detour ratio ≥ 1.5× the courier's median (and > 1.0), with at least 3 prior real field runs; `CLEAR` within 1.2×; simulated runs never form or get judged by a field baseline (`NEUTRAL`) |
 
 ## Per-courier baseline (UEBA-lite)
 
 Global thresholds judge every courier by the same rule. `COURIER_BASELINE`
 compares the current run's detour ratio with the median of the courier's own
-recorded runs (`route_deviation_snapshots`, written at completion). It needs at
-least 3 prior runs; with fewer, or before the current run has a snapshot, it
-reports `NEUTRAL`. A courier whose normal route is simply longer is no longer
-flagged for being consistent — and a courier whose habit is bad is judged
-against that habit. Honest limit: until a real field pilot exists these
-baselines are built from demo/simulated runs.
+**real field** runs (`route_deviation_snapshots` with `data_source = FIELD`,
+written at completion when the breadcrumbs came from the real phone GPS).
+
+- At least **3 prior FIELD runs** are required; below that the signal is
+  `NEUTRAL` and says how many field runs exist, mentioning that any
+  simulated/demo runs are present but **not used** as a field baseline.
+- The current run must also be FIELD-sourced; a simulated run is never judged
+  against the field baseline (`NEUTRAL`: "SIMULATED-sourced, not a field run").
+- With a real baseline: `RAISED` at ≥1.5× the courier's median (and >1.0),
+  `CLEAR` at ≤1.2×, `NEUTRAL` between the two.
+
+A simulated run can never raise or clear a courier's field baseline: until a
+real field pilot exists (field collection 0/150, `FIELD` source only from a
+consenting real phone), this signal stays provisional-neutral by design.
+That is the honest limit — the fix is a real pilot, not more code.
 
 ## Route deviation
 
 Every `IN_TRANSIT` broadcast writes a coordinate breadcrumb
-(`lat`, `lng`, `at`) to Redis under `trajet:path:{deliveryId}` — same 6-hour
-TTL and 120-fix cap as the score trail. When the admin opens a delivery, the
-signal fetches the OSRM route from pickup to dropoff and compares the recorded
-path against it:
+(`lat`, `lng`, `at`, `source`) to Redis under `trajet:path:{deliveryId}` — same
+6-hour TTL and 120-fix cap as the score trail. `source` records the transport
+(`FIELD` = real phone, `SIMULATED` = dashboard simulator, `MQTT`, `API`); the
+service stores a `FIELD` snapshot only when every breadcrumb is `FIELD`, and
+labels a simulated or unverified path as provisional in the signal detail.
+When the admin opens a delivery, the signal fetches the OSRM route from pickup
+to dropoff and compares the recorded path against it:
 
 - **max deviation** — how far the furthest fix is from the route polyline;
 - **detour ratio** — recorded path length ÷ OSRM route distance.

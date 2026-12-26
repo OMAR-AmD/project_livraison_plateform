@@ -65,12 +65,32 @@ a `NimbusJwtDecoder` from the JWKS URI and validates the issuer claim.
 4. The authentication principal is the local `User`, so `@AuthenticationPrincipal User`
    and `@PreAuthorize("@abac.can(...)")` keep working unchanged.
 
+## Browser PKCE flow (implemented)
+
+When the backend runs with `OIDC_ENABLED=true` it exposes the public
+`GET /api/v1/auth/oidc-config` (`{enabled, issuer, clientId}`). The login page
+then replaces the local password form with **"Sign in with Keycloak"**:
+
+1. the browser generates a PKCE `code_verifier` and its S256 `code_challenge`
+   plus a `state` (Web Crypto) and keeps them in `sessionStorage`;
+2. it redirects to `${issuer}/protocol/openid-connect/auth` (public client
+   `swiftdeliver-frontend`, scope `openid email profile`);
+3. `/auth/callback` checks `state`, exchanges the code at the issuer token
+   endpoint with the verifier, stores the access token and hydrates the local
+   profile from `/users/me` (the backend validates the Keycloak JWT and links it
+   to the local account by email).
+
+When OIDC is disabled the endpoint answers `{enabled:false}` and the original
+local login form is unchanged.
+
+The frontend CSP allows the browser token exchange by adding the Keycloak
+origin to `connect-src` (`OIDC_ORIGIN`, default `http://localhost:8081`
+passed as a frontend build arg in `docker-compose.yml`). Override it when the
+identity provider runs on another origin.
+
 ## Honest limits
 
-- The **backend** integration (resource server, converter, realm, compose
-  service) is implemented and unit-tested (`OidcRoleMapperTest`). The
-  **frontend** still posts to the local `/api/v1/auth/login` in the default
-  demo profile; a browser PKCE redirect flow against Keycloak is the remaining
-  step for a full SSO demo. Tokens obtained from Keycloak's token endpoint can
-  already call the API when `OIDC_ENABLED=true`.
+- `POST /api/v1/auth/logout` revokes local tokens via `tokenVersion`; for a
+  Keycloak token, session revocation belongs to Keycloak (RP-initiated logout
+  with `id_token_hint`), which is not wired in the SPA yet.
 - The realm is a development realm (`sslRequired: none`, demo passwords).

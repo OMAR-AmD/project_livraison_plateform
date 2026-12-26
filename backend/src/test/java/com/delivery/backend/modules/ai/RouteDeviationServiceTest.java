@@ -52,9 +52,13 @@ class RouteDeviationServiceTest {
     }
 
     private static List<RouteBreadcrumbStore.Breadcrumb> path(double... latLng) {
+        return pathWithSource("FIELD", latLng);
+    }
+
+    private static List<RouteBreadcrumbStore.Breadcrumb> pathWithSource(String source, double... latLng) {
         List<RouteBreadcrumbStore.Breadcrumb> out = new java.util.ArrayList<>();
         for (int i = 0; i < latLng.length; i += 2) {
-            out.add(new RouteBreadcrumbStore.Breadcrumb(i * 10_000L, latLng[i], latLng[i + 1]));
+            out.add(new RouteBreadcrumbStore.Breadcrumb(i * 10_000L, latLng[i], latLng[i + 1], source));
         }
         return out;
     }
@@ -147,6 +151,21 @@ class RouteDeviationServiceTest {
     }
 
     @Test
+    @DisplayName("simulated breadcrumbs are labelled provisional in the detail")
+    void simulatedBreadcrumbsAreProvisional() {
+        Delivery delivery = delivery(LAT, LNG0, LAT, LNG1);
+        when(breadcrumbs.path(delivery.getId())).thenReturn(pathWithSource("SIMULATED",
+                LAT, LNG0, LAT, -7.5967, LAT, -7.5933, LAT, LNG1));
+        when(osrm.fetchRoute(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                .thenReturn(Optional.of(route(straightRoute())));
+
+        DeliveryIntegrityService.Signal signal = service.evaluate(delivery);
+
+        assertEquals(DeliveryIntegrityService.SignalState.CLEAR, signal.state());
+        assertTrue(signal.detail().contains("provisional: simulated GPS"));
+    }
+
+    @Test
     @DisplayName("OSRM being unreachable leaves the signal unavailable")
     void osrmUnavailableIsUnavailable() {
         Delivery delivery = delivery(LAT, LNG0, LAT, LNG1);
@@ -214,6 +233,7 @@ class RouteDeviationServiceTest {
         verify(snapshots).save(saved.capture());
         assertEquals(delivery.getId(), saved.getValue().getDeliveryId());
         assertEquals("CLEAR", saved.getValue().getState());
+        assertEquals("FIELD", saved.getValue().getDataSource());
         assertTrue(saved.getValue().getPathM() > 0);
         assertTrue(saved.getValue().getRouteM() > 0);
         assertEquals(4, saved.getValue().getFixCount());

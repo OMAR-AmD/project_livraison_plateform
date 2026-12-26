@@ -100,6 +100,31 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   /**
+   * Adopt a token obtained outside the local login form (Keycloak PKCE
+   * callback). Stores it and hydrates the profile from /users/me, which also
+   * verifies the token is accepted by the backend.
+   */
+  const adoptToken = useCallback(async (accessToken) => {
+    localStorage.setItem('token', accessToken);
+    setToken(accessToken);
+    try {
+      const me = await fetchCurrentUser();
+      setUser({
+        email: me.email,
+        role: me.role,
+        firstName: me.firstName,
+        avatarUrl: me.avatarUrl,
+      });
+      return me;
+    } catch (err) {
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+      throw err;
+    }
+  }, []);
+
+  /**
    * Register a new account.
    * Does NOT automatically log the user in, as they must verify their email first.
    */
@@ -137,6 +162,7 @@ export function AuthProvider({ children }) {
     token,
     loading,
     login,
+    adoptToken,
     register,
     logout,
     refreshUser,

@@ -1,0 +1,9 @@
+# Topic ACLs for the local SwiftDeliver MQTT broker.
+# The backend subscriber may only read position telemetry; the simulator may
+# only publish position telemetry under the semantic topic tree. Neither can
+# publish or subscribe anywhere else.
+user backend
+topic read swiftdeliver/v1/couriers/+/deliveries/+/position
+
+user simulator
+topic write swiftdeliver/v1/couriers/+/deliveries/+/position

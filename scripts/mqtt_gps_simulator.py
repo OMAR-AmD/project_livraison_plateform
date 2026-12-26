@@ -43,9 +43,18 @@ def encode_string(text):
     return struct.pack("!H", len(data)) + data
 
 
-def connect_packet(client_id):
-    variable = encode_string("MQTT") + bytes([4, 0x02]) + struct.pack("!H", 60)
+def connect_packet(client_id, username=None, password=None):
+    flags = 0x02  # clean session
+    if username:
+        flags |= 0x80
+        if password is not None:
+            flags |= 0x40
+    variable = encode_string("MQTT") + bytes([4, flags]) + struct.pack("!H", 60)
     payload = encode_string(client_id)
+    if username:
+        payload += encode_string(username)
+        if password is not None:
+            payload += encode_string(password)
     body = variable + payload
     return b"\x10" + encode_remaining_length(len(body)) + body
 
@@ -74,6 +83,8 @@ def main():
     parser.add_argument("--broker", default="localhost")
     parser.add_argument("--port", type=int, default=1883)
     parser.add_argument("--client-id", default="swiftdeliver-mqtt-sim")
+    parser.add_argument("--username", default="simulator")
+    parser.add_argument("--password", default="swiftdeliver-mqtt-demo")
     parser.add_argument("--courier-id", required=True)
     parser.add_argument("--delivery-id", required=True)
     parser.add_argument("--from-lat", type=float, required=True)
@@ -93,7 +104,7 @@ def main():
     topic = topic_for(args.courier_id, args.delivery_id)
 
     with socket.create_connection((args.broker, args.port), timeout=10) as sock:
-        sock.sendall(connect_packet(args.client_id))
+        sock.sendall(connect_packet(args.client_id, args.username, args.password))
         connack = sock.recv(4)
         if len(connack) < 4 or connack[0] != 0x20 or connack[3] != 0:
             print(f"unexpected CONNACK: {connack!r}", file=sys.stderr)

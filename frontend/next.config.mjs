@@ -6,6 +6,11 @@
 // OSRM publicly with permissive CORS.
 const BACKEND = process.env.BACKEND_URL || 'http://localhost:8080';
 const OSRM = process.env.OSRM_URL || 'http://localhost:5000';
+// Browser-facing Keycloak origin: the PKCE callback exchanges the code at
+// `${issuer}/protocol/openid-connect/token`, so connect-src must allow it.
+// Default is the local compose profile (host port 8081); override at build time
+// for a different identity provider origin.
+const OIDC_ORIGIN = process.env.OIDC_ORIGIN || 'http://localhost:8081';
 
 // Security headers applied to every page. The CSP still allows inline/eval
 // because Next 14's runtime uses inline bootstrap scripts; tightening it to a
@@ -19,7 +24,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https: wss:",
+      `connect-src 'self' https: wss: ${OIDC_ORIGIN}`,
       "media-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",

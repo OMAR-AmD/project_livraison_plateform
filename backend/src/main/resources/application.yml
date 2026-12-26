@@ -110,11 +110,15 @@ application:
     broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
     client-id: ${MQTT_CLIENT_ID:swiftdeliver-backend}
     topic-filter: ${MQTT_TOPIC_FILTER:swiftdeliver/v1/couriers/+/deliveries/+/position}
+    # The broker requires authentication; the backend user only has read ACL.
+    username: ${MQTT_USERNAME:}
+    password: ${MQTT_PASSWORD:}
   security:
     oidc:
       # Keycloak / OIDC resource-server mode. When enabled, bearer tokens are
       # validated against the issuer below and the local JWT filter is disabled.
       enabled: ${OIDC_ENABLED:false}
+      client-id: ${OIDC_CLIENT_ID:swiftdeliver-frontend}
       issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/swiftdeliver}
       jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/swiftdeliver/protocol/openid-connect/certs}
     jwt:

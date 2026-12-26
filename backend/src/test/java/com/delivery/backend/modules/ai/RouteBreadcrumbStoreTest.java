@@ -79,6 +79,19 @@ class RouteBreadcrumbStoreTest {
     }
 
     @Test
+    @DisplayName("the breadcrumb keeps the transport source of each fix")
+    void breadcrumbKeepsSource() {
+        UUID id = UUID.randomUUID();
+        store.record(id, 33.500, -7.600, 1_000L, "FIELD");
+        store.record(id, 33.510, -7.590, 2_000L, "SIMULATED");
+
+        List<RouteBreadcrumbStore.Breadcrumb> path = store.path(id);
+
+        assertEquals("FIELD", path.get(0).source());
+        assertEquals("SIMULATED", path.get(1).source());
+    }
+
+    @Test
     @DisplayName("an absent path reads as empty")
     void absentPathIsEmpty() {
         assertTrue(store.path(UUID.randomUUID()).isEmpty());

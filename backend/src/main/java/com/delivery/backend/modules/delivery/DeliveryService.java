@@ -112,7 +112,7 @@ public class DeliveryService {
         // signal. Best-effort like the score trail, and null-guarded so tests
         // that construct the service without Redis do not change behaviour.
         if (routeBreadcrumbStore != null && latitude != null && longitude != null) {
-            routeBreadcrumbStore.record(deliveryId, latitude, longitude, System.currentTimeMillis());
+            routeBreadcrumbStore.record(deliveryId, latitude, longitude, System.currentTimeMillis(), source);
         }
 
         messagingTemplate.convertAndSend("/topic/colis/" + deliveryId,

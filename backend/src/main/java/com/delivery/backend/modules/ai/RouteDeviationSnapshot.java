@@ -56,6 +56,14 @@ public class RouteDeviationSnapshot {
     @Column(name = "computed_at", nullable = false)
     private LocalDateTime computedAt;
 
+    /**
+     * Provenance of the breadcrumbs used for this snapshot: FIELD (real phone
+     * GPS), SIMULATED (dashboard simulator) or UNVERIFIED (other transport).
+     * Null for rows created before provenance was tracked.
+     */
+    @Column(name = "data_source", length = 16)
+    private String dataSource;
+
     public RouteDeviationSnapshot() {
     }
 
@@ -78,4 +86,6 @@ public class RouteDeviationSnapshot {
     public void setFixCount(int fixCount) { this.fixCount = fixCount; }
     public LocalDateTime getComputedAt() { return computedAt; }
     public void setComputedAt(LocalDateTime computedAt) { this.computedAt = computedAt; }
+    public String getDataSource() { return dataSource; }
+    public void setDataSource(String dataSource) { this.dataSource = dataSource; }
 }

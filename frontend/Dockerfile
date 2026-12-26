@@ -39,8 +39,12 @@ COPY . .
 # internet.
 ARG BACKEND_URL=http://backend:8080
 ARG OSRM_URL=http://osrm:5000
+# Browser-facing Keycloak origin allowed in connect-src for the PKCE token
+# exchange. Override at build time when the IdP runs on another origin.
+ARG OIDC_ORIGIN=http://localhost:8081
 ENV BACKEND_URL=$BACKEND_URL \
     OSRM_URL=$OSRM_URL \
+    OIDC_ORIGIN=$OIDC_ORIGIN \
     NEXT_TELEMETRY_DISABLED=1
 
 # Build-time memory: the default Node heap is sized from the host's RAM, and a

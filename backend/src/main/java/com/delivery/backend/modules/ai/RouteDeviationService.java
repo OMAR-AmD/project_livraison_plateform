@@ -57,7 +57,7 @@ public class RouteDeviationService {
     /** Internal outcome: the signal plus the measured numbers when a comparison ran. */
     private record Outcome(DeliveryIntegrityService.Signal signal,
                            Double pathM, Double routeM, Double maxDeviationM,
-                           Double detourRatio, Integer fixCount) {
+                           Double detourRatio, Integer fixCount, String dataSource) {
     }
 
     /** Live signal from the Redis breadcrumb trail (no snapshot lookup). */
@@ -113,6 +113,7 @@ public class RouteDeviationService {
             snap.setMaxDeviationM(outcome.maxDeviationM());
             snap.setDetourRatio(outcome.detourRatio());
             snap.setFixCount(outcome.fixCount());
+            snap.setDataSource(outcome.dataSource());
             snap.setComputedAt(LocalDateTime.now());
             snapshots.save(snap);
         } catch (Exception e) {
@@ -145,8 +146,9 @@ public class RouteDeviationService {
                     DeliveryIntegrityService.SignalState.NEUTRAL,
                     "Too little movement recorded (" + path.size() + " fixes, " + Math.round(pathM)
                             + " m) to measure route deviation.");
-            return new Outcome(signal, null, null, null, null, null);
+            return new Outcome(signal, null, null, null, null, null, null);
         }
+        String dataSource = provenance(path);
 
         // The expected route starts at the pickup when coordinates exist; older
         // rows without them fall back to the first recorded fix.
@@ -171,22 +173,50 @@ public class RouteDeviationService {
         }
         double ratio = pathM / route.distanceM();
         boolean raised = maxDeviation > MAX_OFF_ROUTE_M || ratio > MAX_DETOUR_RATIO;
+        String provenanceNote = switch (dataSource) {
+            case "FIELD" -> "";
+            case "SIMULATED" -> " [provisional: simulated GPS, not field data]";
+            default -> " [unverified GPS source]";
+        };
         String detail = String.format(Locale.ROOT,
                 "Path %.0f m over %d fixes vs OSRM route %.0f m; furthest fix %.0f m from the route; detour ratio %.2f.",
-                pathM, path.size(), route.distanceM(), maxDeviation, ratio);
+                pathM, path.size(), route.distanceM(), maxDeviation, ratio) + provenanceNote;
         DeliveryIntegrityService.Signal signal = new DeliveryIntegrityService.Signal(
                 "ROUTE_DEVIATION", "Route deviation",
                 raised ? DeliveryIntegrityService.SignalState.RAISED
                         : DeliveryIntegrityService.SignalState.CLEAR,
                 detail);
-        return new Outcome(signal, pathM, route.distanceM(), maxDeviation, ratio, path.size());
+        return new Outcome(signal, pathM, route.distanceM(), maxDeviation, ratio, path.size(), dataSource);
+    }
+
+    /**
+     * Provenance of the breadcrumb trail: FIELD only when every fix came from a
+     * real phone (source FIELD); SIMULATED when any fix came from the dashboard
+     * simulator; otherwise UNVERIFIED.
+     */
+    static String provenance(List<RouteBreadcrumbStore.Breadcrumb> path) {
+        boolean allField = !path.isEmpty();
+        boolean anySimulated = false;
+        for (RouteBreadcrumbStore.Breadcrumb b : path) {
+            String s = b.source();
+            if (!"FIELD".equals(s)) {
+                allField = false;
+            }
+            if ("SIMULATED".equals(s)) {
+                anySimulated = true;
+            }
+        }
+        if (allField) {
+            return "FIELD";
+        }
+        return anySimulated ? "SIMULATED" : "UNVERIFIED";
     }
 
     private static Outcome unavailable(String detail) {
         return new Outcome(new DeliveryIntegrityService.Signal(
                 "ROUTE_DEVIATION", "Route deviation",
                 DeliveryIntegrityService.SignalState.UNAVAILABLE, detail),
-                null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     static double haversineM(double lat1, double lng1, double lat2, double lng2) {

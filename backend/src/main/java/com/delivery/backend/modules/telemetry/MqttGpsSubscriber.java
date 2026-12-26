@@ -42,6 +42,8 @@ public class MqttGpsSubscriber {
     private final String brokerUrl;
     private final String clientId;
     private final String topicFilter;
+    private final String username;
+    private final String password;
     private final UserRepository users;
     private final DeliveryService deliveries;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -52,12 +54,16 @@ public class MqttGpsSubscriber {
             @Value("${application.mqtt.broker-url:tcp://localhost:1883}") String brokerUrl,
             @Value("${application.mqtt.client-id:swiftdeliver-backend}") String clientId,
             @Value("${application.mqtt.topic-filter:" + MqttTopic.FILTER + "}") String topicFilter,
+            @Value("${application.mqtt.username:}") String username,
+            @Value("${application.mqtt.password:}") String password,
             UserRepository users,
             DeliveryService deliveries) {
         this.enabled = enabled;
         this.brokerUrl = brokerUrl;
         this.clientId = clientId;
         this.topicFilter = topicFilter;
+        this.username = username;
+        this.password = password;
         this.users = users;
         this.deliveries = deliveries;
     }
@@ -74,6 +80,10 @@ public class MqttGpsSubscriber {
             options.setCleanSession(true);
             options.setConnectionTimeout(5);
             options.setKeepAliveInterval(30);
+            if (username != null && !username.isBlank()) {
+                options.setUserName(username);
+                options.setPassword((password == null ? "" : password).toCharArray());
+            }
             client.setCallback(new MqttCallbackExtended() {
                 @Override
                 public void connectComplete(boolean reconnect, String serverURI) {

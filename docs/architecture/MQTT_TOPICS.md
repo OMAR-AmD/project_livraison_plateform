@@ -60,10 +60,15 @@ python scripts/mqtt_gps_simulator.py --courier-id <uuid> --delivery-id <uuid> \
 The simulator uses a tiny built-in MQTT 3.1.1 publisher (pure Python stdlib,
 QoS 0) — no `paho-mqtt` install required.
 
-## Security note
+## Security
 
-The local Mosquitto config is **anonymous and plain TCP on purpose** so the
-simulator works out of the box. It is a demo/localhost broker. Before exposing
-it on a network: disable anonymous access (`allow_anonymous false`), add a
-password file / client certificates, TLS listener, and ACLs so a courier
-client can only publish under its own `{courierId}` prefix.
+The local broker is **not anonymous anymore**: `allow_anonymous false`,
+password file for two users (`simulator` may only write position telemetry,
+`backend` may only read it via ACL), and the port is bound to host loopback
+(`127.0.0.1:1883`). The default demo password is `swiftdeliver-mqtt-demo`
+(override with `MQTT_PASSWORD`), documented as local-only credentials.
+
+Remaining hardening for anything beyond localhost: TLS listener
+(`listener 8883` + `cafile`/`certfile`/`keyfile`), per-courier credentials so
+one courier cannot publish under another's `{courierId}` prefix (ACL pattern
+`swiftdeliver/v1/couriers/%u/...`), and a non-default password file.
