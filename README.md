@@ -296,6 +296,27 @@ mvn spring-boot:run          # add -Dspring-boot.run.profiles=demo for sample da
 
 The same variable is required to run the tests: `mvn test`.
 
+```powershell
+cd backend
+.\mvnw.cmd test                 # 270 tests; needs local Postgres + Redis (docker compose up -d)
+```
+
+The backend test suite runs Flyway (V1 baseline + V2 indexes on a fresh database,
+version-1 baseline + V2 on an existing one) and Hibernate in `validate` mode —
+see [`docs/operations/MIGRATIONS.md`](docs/operations/MIGRATIONS.md).
+
+**Frontend auth E2E** (Playwright, network mocked, no backend required):
+
+```powershell
+cd frontend
+npm run build
+npm run start                   # serves http://localhost:3000
+# another terminal, from frontend/
+node e2e/auth_smoke.js          # 15 checks: local form, PKCE S256, callback, bad state
+```
+
+The same script runs in the `frontend-e2e` CI job.
+
 ### 4. Start the Frontend
 In a new terminal, navigate to the `frontend` directory, install dependencies, and run the development server:
 ```bash

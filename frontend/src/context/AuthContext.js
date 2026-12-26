@@ -90,6 +90,10 @@ export function AuthProvider({ children }) {
     const res = await loginUser(email, password);
 
     localStorage.setItem('token', res.token);
+    // A local login is not an OIDC session: drop any stale Keycloak logout hints.
+    localStorage.removeItem('oidc_id_token');
+    localStorage.removeItem('oidc_issuer');
+    localStorage.removeItem('oidc_client_id');
     setToken(res.token);
     setUser({ email: res.email, role: res.role });
 
@@ -104,8 +108,15 @@ export function AuthProvider({ children }) {
    * callback). Stores it and hydrates the profile from /users/me, which also
    * verifies the token is accepted by the backend.
    */
-  const adoptToken = useCallback(async (accessToken) => {
+  const adoptToken = useCallback(async (accessToken, opts = {}) => {
     localStorage.setItem('token', accessToken);
+    // Kept only for RP-initiated logout: id_token_hint + issuer + client id.
+    if (opts.idToken) localStorage.setItem('oidc_id_token', opts.idToken);
+    else localStorage.removeItem('oidc_id_token');
+    if (opts.issuer) localStorage.setItem('oidc_issuer', opts.issuer);
+    else localStorage.removeItem('oidc_issuer');
+    if (opts.clientId) localStorage.setItem('oidc_client_id', opts.clientId);
+    else localStorage.removeItem('oidc_client_id');
     setToken(accessToken);
     try {
       const me = await fetchCurrentUser();
@@ -142,6 +153,29 @@ export function AuthProvider({ children }) {
    * expired, the user must still be signed out locally rather than trapped.
    */
   const logout = useCallback(async () => {
+    const idToken = localStorage.getItem('oidc_id_token');
+    const issuer = localStorage.getItem('oidc_issuer');
+    const clientId = localStorage.getItem('oidc_client_id');
+
+    // Keycloak session: RP-initiated logout ends the SSO session itself, not
+    // just the local copy of the access token.
+    if (idToken && issuer) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('oidc_id_token');
+      localStorage.removeItem('oidc_issuer');
+      localStorage.removeItem('oidc_client_id');
+      setUser(null);
+      setToken(null);
+      const params = new URLSearchParams({
+        id_token_hint: idToken,
+        post_logout_redirect_uri: `${window.location.origin}/login`,
+      });
+      if (clientId) params.set('client_id', clientId);
+      window.location.href = `${issuer}/protocol/openid-connect/logout?${params.toString()}`;
+      return;
+    }
+
+    // Local JWT mode: revoke server-side (tokenVersion) then clear locally.
     try {
       await logoutUser();
     } catch {

@@ -29,16 +29,53 @@ Read mix, weighted like the admin dashboard: `GET /health` (unauthenticated),
 Throughput: **1,175 requests/second**, zero errors. Raw JSON:
 `docs/operations/load-test-local.json`.
 
+## Write-path probe — InfluxDB
+
+The read probe never touches InfluxDB, so a separate probe
+(`scripts/load_write_test.py`) measured the time-series write path on the same
+local stack:
+
+```powershell
+python scripts/load_write_test.py --threads 8 --per-thread 50 --out docs/operations/load-write-local.json
+# cleanup after measurement
+docker exec delivery_influxdb influx delete --org swiftdeliver --bucket gps `
+  --token swiftdeliver-influx-token-demo --start 1970-01-01T00:00:00Z `
+  --stop 2100-01-01T00:00:00Z --predicate '_measurement="gps_fix_loadtest"'
+```
+
+Each request POSTs one line-protocol point to `/api/v2/write` (same tags/fields
+shape as `GpsTimeSeriesStore.record`), into a dedicated measurement
+`gps_fix_loadtest` so real `gps_fix` data is untouched and cleaned afterwards.
+
+| Threads | Points | Duration | Throughput | p50 | p95 | p99 | Errors |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 400 | 0.38 s | **1,053.7 points/s** | 5.34 ms | 16.18 ms | 29.94 ms | **0** |
+
+Raw JSON: `docs/operations/load-write-local.json`.
+
+**What it proves:** InfluxDB ingests the GPS line protocol at ~1,000 points/s on
+the development laptop with p95 ≈ 16 ms and no errors — far above the pilot
+cadence (one fix per courier every few seconds).
+
+**What it does not prove:** this is a direct InfluxDB ingestion probe, not a
+concurrent end-to-end `PATCH …/location` benchmark. The full broadcast path adds
+JWT auth, Redis latest-position write, trajectory model scoring, WebSocket
+fan-out and the HTTP round trip; it was verified functionally (API + MQTT/TLS
+fixes appear in `/gps-history` and Redis trail) but not saturated under
+concurrent writes.
+
 ## What this does and does not prove
 
-- **Covered:** authenticated read paths (Postgres list query, Redis trail
-  scan), JSON serialization, Spring Security filter chain + ABAC policy,
-  connection pool under concurrent reads.
-- **Not covered yet:** GPS broadcast write path (`PATCH …/location` — Redis
-  writes + model scoring + InfluxDB write), WebSocket fan-out to map viewers,
-  SSE notification streams, OSRM route calls, and multi-client JVM heap under
-  sustained write load. The probe is a read-path baseline, deliberately
-  non-destructive against demo data.
+- **Covered (read probe):** authenticated read paths (Postgres list query,
+  Redis trail scan), JSON serialization, Spring Security filter chain + ABAC
+  policy, connection pool under concurrent reads.
+- **Covered (write probe):** concurrent InfluxDB line-protocol ingestion as
+  above.
+- **Not covered yet:** concurrent GPS broadcast write path (`PATCH …/location`
+  through auth + Redis + in-process scoring + WebSocket + Influx in one request),
+  WebSocket fan-out to map viewers, SSE notification streams, OSRM route calls,
+  sustained JVM heap/soak behaviour, and disk growth over time. The read probe
+  is a read-path baseline, deliberately non-destructive against demo data.
 - Loopback latency is lower than a real network round-trip from a browser.
 
 ## VPS decision
@@ -61,15 +98,18 @@ and 2 vCPU** (roughly €12–24/month), running the compose stack; 4 GB covers
 JVM (~1–1.5 GB heap), Postgres, OSRM (map loaded in memory), Redis, InfluxDB
 and Mosquitto with headroom. If budget allows, split Postgres (and the OSRM
 data) onto a second box or managed Postgres so a JVM restart never risks
-writes. Not needed before load numbers on the write path exist; the read-path
-probe above shows the backend itself is far from being the bottleneck at the
-scale of a pilot.
+writes. The read-path probe and the Influx write probe now give baselines for
+the API read tier and the time-series store — the backend is far from being the
+bottleneck at pilot scale; the full concurrent broadcast path (auth + Redis +
+scoring + WebSocket + Influx in one request) still needs a write load test
+before sizing a real pilot.
 
 ## Next measurements (when the write path matters)
 
 - Add a broadcast mode to `scripts/load_test.py`: N couriers sending one
   `PATCH …/location` every 10 s (the production cadence), checking p95 of the
   broadcast, JVM heap (model scoring is in-process), Redis memory and Influx
-  write latency.
+  write latency. Direct Influx ingestion is measured above; this closed-loop
+  probe is the remaining piece.
 - Measure WebSocket fan-out: M simultaneous viewers on one delivery's map.
 - Re-run behind Render/VPS with a real network round-trip, not loopback.

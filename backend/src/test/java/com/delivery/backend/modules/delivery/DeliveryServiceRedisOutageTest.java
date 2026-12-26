@@ -47,24 +47,28 @@ class DeliveryServiceRedisOutageTest {
 
     @SuppressWarnings("unchecked")
     private DeliveryService service(RedisTemplate<String, String> redis, DeliveryRepository repository) {
-        return new DeliveryService(
+        CourierTrackingService tracking = new CourierTrackingService(
                 repository,
-                mock(UserRepository.class),
                 mock(NotificationService.class),
                 redis,
                 mock(SimpMessagingTemplate.class),
                 new ObjectMapper(),
-                mock(RouteOptimizationService.class),
-                mock(PricingService.class),
                 mock(TrajectoryFraudService.class),
                 mock(FraudTrailStore.class),
+                null,
+                null);
+        return new DeliveryService(
+                repository,
+                mock(UserRepository.class),
+                mock(NotificationService.class),
+                mock(RouteOptimizationService.class),
+                mock(PricingService.class),
                 mock(DeliveryProofService.class),
                 mock(HandoverCodeRateLimiter.class),
                 mock(SealChainHeadRepository.class),
                 mock(SealTombstoneRepository.class),
                 null,
-                null,
-                null);
+                tracking);
     }
 
     @Test

@@ -88,9 +88,25 @@ origin to `connect-src` (`OIDC_ORIGIN`, default `http://localhost:8081`
 passed as a frontend build arg in `docker-compose.yml`). Override it when the
 identity provider runs on another origin.
 
+## Logout (RP-initiated)
+
+The callback also stores the `id_token` and issuer. "Sign out" then calls
+Keycloak's `end_session_endpoint` with `id_token_hint` and
+`post_logout_redirect_uri=http://localhost:3000/login` (registered in the
+realm client attribute `post.logout.redirect.uris`), which ends the Keycloak
+SSO session and returns to the login page. Local JWT sessions keep the
+`tokenVersion` revocation path.
+
+Verified live with Playwright against Keycloak 26 + the local stack: PKCE
+authorize (`S256`), login as `admin@swift.com`, dashboard, click "Sign out" →
+browser calls Keycloak logout with `id_token_hint`, `client_id` and
+`post_logout_redirect_uri=http://localhost:3000/login`, lands back on `/login`
+with local storage cleared, and clicking Keycloak sign-in again shows the
+Keycloak login form (the SSO session really ended).
+
 ## Honest limits
 
-- `POST /api/v1/auth/logout` revokes local tokens via `tokenVersion`; for a
-  Keycloak token, session revocation belongs to Keycloak (RP-initiated logout
-  with `id_token_hint`), which is not wired in the SPA yet.
-- The realm is a development realm (`sslRequired: none`, demo passwords).
+- The realm is a development realm (`sslRequired: none`, demo passwords) and
+  the demo redirect URIs are `http://localhost:*`.
+- There is no silent refresh-token renewal in the SPA; when the access token
+  expires the user signs in again.

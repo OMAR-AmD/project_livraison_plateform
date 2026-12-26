@@ -19,7 +19,16 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManagerFactory;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 
 /**
  * MQTT ingress for GPS telemetry (Mosquitto).
@@ -44,6 +53,7 @@ public class MqttGpsSubscriber {
     private final String topicFilter;
     private final String username;
     private final String password;
+    private final String caCertPath;
     private final UserRepository users;
     private final DeliveryService deliveries;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -56,6 +66,7 @@ public class MqttGpsSubscriber {
             @Value("${application.mqtt.topic-filter:" + MqttTopic.FILTER + "}") String topicFilter,
             @Value("${application.mqtt.username:}") String username,
             @Value("${application.mqtt.password:}") String password,
+            @Value("${application.mqtt.ca-cert-path:}") String caCertPath,
             UserRepository users,
             DeliveryService deliveries) {
         this.enabled = enabled;
@@ -64,6 +75,7 @@ public class MqttGpsSubscriber {
         this.topicFilter = topicFilter;
         this.username = username;
         this.password = password;
+        this.caCertPath = caCertPath;
         this.users = users;
         this.deliveries = deliveries;
     }
@@ -83,6 +95,9 @@ public class MqttGpsSubscriber {
             if (username != null && !username.isBlank()) {
                 options.setUserName(username);
                 options.setPassword((password == null ? "" : password).toCharArray());
+            }
+            if (caCertPath != null && !caCertPath.isBlank()) {
+                options.setSocketFactory(sslSocketFactory(caCertPath));
             }
             client.setCallback(new MqttCallbackExtended() {
                 @Override
@@ -128,6 +143,26 @@ public class MqttGpsSubscriber {
             }
         } catch (Exception ignored) {
             // Closing best effort.
+        }
+    }
+
+    /**
+     * Trust store built from the PEM CA certificate that signed the Mosquitto
+     * server certificate. No JKS file to ship: the CA is mounted as one file.
+     */
+    private static SSLSocketFactory sslSocketFactory(String caCertPath) throws Exception {
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        try (InputStream in = Files.newInputStream(Path.of(caCertPath))) {
+            X509Certificate ca = (X509Certificate) cf.generateCertificate(in);
+            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+            ks.load(null, null);
+            ks.setCertificateEntry("mosquitto-ca", ca);
+            TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init(ks);
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, tmf.getTrustManagers(), null);
+            return context.getSocketFactory();
         }
     }
 

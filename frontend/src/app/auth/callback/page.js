@@ -81,7 +81,11 @@ export default function OidcCallbackPage() {
           setError(data?.error_description || data?.error || 'Token exchange failed.');
           return;
         }
-        await adoptToken(data.access_token);
+        await adoptToken(data.access_token, {
+          idToken: data.id_token,
+          issuer,
+          clientId,
+        });
         router.replace('/dashboard');
       } catch (err) {
         clearPkce();

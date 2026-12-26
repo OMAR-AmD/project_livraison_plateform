@@ -51,24 +51,36 @@ Other planned leaf events (not implemented yet): `…/deliveries/{id}/status`,
 ## Running it
 
 ```powershell
+# one-time: local CA + server certificate (certs/ is gitignored)
+powershell -ExecutionPolicy Bypass -File scripts/gen_mqtt_certs.ps1
+
 docker compose up -d mosquitto influxdb
-# backend has MQTT_ENABLED=true and MQTT_BROKER_URL=tcp://mosquitto:1883 in compose
+# provision an MQTT identity for each courier (username = courier UUID)
+python scripts/provision_mqtt_courier.py --all
+# backend has MQTT_ENABLED=true, MQTT_BROKER_URL=ssl://mosquitto:8883,
+# MQTT_USERNAME=backend, MQTT_CA_CERT_PATH=/certs/ca.crt in compose
 python scripts/mqtt_gps_simulator.py --courier-id <uuid> --delivery-id <uuid> \
     --from-lat 33.5891 --from-lng -7.6311 --to-lat 33.556 --to-lng -7.6 --steps 8
 ```
 
-The simulator uses a tiny built-in MQTT 3.1.1 publisher (pure Python stdlib,
-QoS 0) — no `paho-mqtt` install required.
+The simulator uses a tiny built-in MQTT 3.1.1 publisher (pure Python stdlib)
+over TLS with CA verification — no `paho-mqtt` install required. It
+authenticates with the courier's MQTT identity (username = courier UUID,
+password from `MQTT_COURIER_PASSWORD`, default demo password
+`swiftdeliver-mqtt-demo`).
 
 ## Security
 
-The local broker is **not anonymous anymore**: `allow_anonymous false`,
-password file for two users (`simulator` may only write position telemetry,
-`backend` may only read it via ACL), and the port is bound to host loopback
-(`127.0.0.1:1883`). The default demo password is `swiftdeliver-mqtt-demo`
-(override with `MQTT_PASSWORD`), documented as local-only credentials.
-
-Remaining hardening for anything beyond localhost: TLS listener
-(`listener 8883` + `cafile`/`certfile`/`keyfile`), per-courier credentials so
-one courier cannot publish under another's `{courierId}` prefix (ACL pattern
-`swiftdeliver/v1/couriers/%u/...`), and a non-default password file.
+- **TLS only**: listener `8883` with a local CA (`scripts/gen_mqtt_certs.ps1`,
+  server cert SAN `localhost`, `mosquitto`, `127.0.0.1`); the broker port is
+  bound to host loopback (`127.0.0.1:8883`). The backend trusts the CA from a
+  mounted PEM file and connects with `ssl://mosquitto:8883`.
+- **Authentication required**: `allow_anonymous false`, password file seeded
+  with the `backend` user only; couriers are provisioned individually with
+  `scripts/provision_mqtt_courier.py` (username = courier UUID).
+- **Per-courier ACL**: `pattern write swiftdeliver/v1/couriers/%u/deliveries/+/position`
+  means a courier identity can only publish under its own courier UUID prefix;
+  `backend` is read-only on the telemetry tree.
+- Certificates live in `infra/mosquitto/certs/` and are gitignored; the demo
+  password is local-only. For production, rotate credentials per courier and
+  run `mosquitto_passwd` through your secret manager.

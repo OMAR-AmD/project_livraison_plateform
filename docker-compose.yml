@@ -125,12 +125,14 @@ services:
     container_name: delivery_mosquitto
     restart: always
     ports:
-      # Bound to host loopback only: the broker is not exposed on the network.
-      - "127.0.0.1:1883:1883"
+      # TLS only, bound to host loopback: the broker is not exposed on the network.
+      - "127.0.0.1:8883:8883"
     volumes:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - ./infra/mosquitto/passwd:/mosquitto/config/passwd:ro
-      - ./infra/mosquitto/acl:/mosquitto/config/acl:ro
+      # Writable directory so scripts/provision_mqtt_courier.py can add
+      # per-courier identities (mosquitto_passwd writes atomically).
+      - ./infra/mosquitto/auth:/mosquitto/config/auth
+      - ./infra/mosquitto/certs:/mosquitto/certs:ro
 
   # ----------------------------------------
   # Keycloak (optional identity provider)
@@ -220,9 +222,11 @@ services:
       # reuses the HTTP GPS path (Redis trail, scoring, route breadcrumbs).
       # The broker requires authentication; the backend user may only read.
       MQTT_ENABLED: "true"
-      MQTT_BROKER_URL: tcp://mosquitto:1883
+      MQTT_BROKER_URL: ssl://mosquitto:8883
       MQTT_USERNAME: backend
       MQTT_PASSWORD: "${MQTT_PASSWORD:-swiftdeliver-mqtt-demo}"
+      # CA certificate for the local Mosquitto TLS listener.
+      MQTT_CA_CERT_PATH: /certs/ca.crt
       # OIDC (Keycloak) is opt-in: OIDC_ENABLED=false by default, so these URLs
       # stay inert until the keycloak profile is started and OIDC_ENABLED=true
       # (docs/operations/KEYCLOAK.md). The JWKS URI is the internal service
@@ -233,12 +237,18 @@ services:
       # The container must not silently keep a localhost-only CORS allowlist.
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,https://swiftdeliver-frontend.onrender.com}"
       SPRING_PROFILES_ACTIVE: demo
+      # Actuator/Prometheus management port (loopback-published by compose).
+      MANAGEMENT_PORT: "${MANAGEMENT_PORT:-9090}"
+    volumes:
+      - ./infra/mosquitto/certs/ca.crt:/certs/ca.crt:ro
     ports:
       # Published so a phone on the same network can reach the API during a
       # demo. Remove this line for anything internet-facing: the frontend's
       # Next.js origin already proxies /api, so nothing needs the backend
       # exposed once a reverse proxy or platform routes is in front.
       - "8080:8080"
+      # Actuator/Prometheus on loopback only (see docs/operations/OBSERVABILITY.md).
+      - "127.0.0.1:${MANAGEMENT_PORT:-9090}:${MANAGEMENT_PORT:-9090}"
     # The application writes only to stdout and /tmp; the jar and model are
     # read-only inputs. Dropping all capabilities and forbidding new privileges
     # keeps an RCE from gaining anything beyond the spring user.

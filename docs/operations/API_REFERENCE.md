@@ -8,6 +8,13 @@ Base URL: `/api/v1` — in the browser this is reached through the Next.js proxy
 `/auth/verify` require `Authorization: Bearer <token>`. Role-scoped paths return
 `403` for a valid token with the wrong role.
 
+**Request correlation.** Every response carries an `X-Request-Id` header: a
+safe caller-supplied `[A-Za-z0-9._-]{1,64}` value is echoed, otherwise a UUID is
+generated. The same id appears in backend logs as `[requestId]`. See
+`docs/operations/OBSERVABILITY.md`. Metrics/health for Prometheus live on the
+separate management port (`/actuator/health`, `/actuator/prometheus`, default
+9090), not under `/api/v1`.
+
 **Errors.** Failures return a consistent envelope:
 
 ```json

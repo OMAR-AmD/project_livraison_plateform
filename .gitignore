@@ -299,6 +299,9 @@ osrm-data/
 backend/src/main/resources/model/trajectory_anomaly_iforest.json
 ml/trajectory_iforest_parity.json
 
+# Local TLS material for Mosquitto (private keys never committed)
+infra/mosquitto/certs/
+
 # Editor / AI tool settings
 .cursor/
 

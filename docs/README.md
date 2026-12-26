@@ -54,8 +54,10 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 | [`operations/DEMO.md`](operations/DEMO.md) | Ten-minute demo runbook |
 | [`operations/DEPLOY.md`](operations/DEPLOY.md) | Public-cloud deployment on a free tier |
 | [`operations/FIELD_COLLECTION.md`](operations/FIELD_COLLECTION.md) | Opt-in field collection runbook (0/150, disabled by default) |
-| [`operations/KEYCLOAK.md`](operations/KEYCLOAK.md) | Keycloak/OIDC resource-server mode, realm and mapping |
-| [`operations/LOAD_TEST.md`](operations/LOAD_TEST.md) | Load probe results and the VPS decision |
+| [`operations/KEYCLOAK.md`](operations/KEYCLOAK.md) | Keycloak/OIDC resource-server mode, browser PKCE flow, RP-initiated logout, realm and mapping |
+| [`operations/LOAD_TEST.md`](operations/LOAD_TEST.md) | Read-path + InfluxDB write-path probes and the VPS decision |
+| [`operations/MIGRATIONS.md`](operations/MIGRATIONS.md) | Flyway versioned schema migrations, baseline strategy, `validate` mode and limits |
+| [`operations/OBSERVABILITY.md`](operations/OBSERVABILITY.md) | Actuator/Prometheus metrics on the management port, `X-Request-Id` correlation, alert rules, single-instance limits |
 | [`operations/RAG_FILES.md`](operations/RAG_FILES.md) · [`RAG_FILES.zip`](operations/RAG_FILES.zip) | RAG assistant bundle and explanation |
 
 ## Project history

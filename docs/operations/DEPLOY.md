@@ -190,8 +190,9 @@ and the `tokenVersion` values all go. The demo seeder restores `admin@swift.com`
 the `courier1/2` and `client1..3` accounts and the demo orders on the next start,
 but it does not re-create a sealed delivery, so a proof demonstration needs a
 courier run first. More bluntly, once the database is gone the backend never
-reaches Tomcat (`ddl-auto: update` runs during startup), so the whole site answers
-502 until the database is recreated. Recreate it — or re-Apply the blueprint —
+reaches Tomcat (Flyway migrations run and Hibernate validates the schema during
+startup), so the whole site answers 502 until the database is recreated.
+See [`MIGRATIONS.md`](MIGRATIONS.md). Recreate it — or re-Apply the blueprint —
 within 30 days of any demonstration. That is a limit of the free tier, not a
 defect in the code, and the honest thing is to say so rather than discover it in
 front of an examiner.

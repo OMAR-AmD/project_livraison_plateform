@@ -35,7 +35,7 @@ class MqttGpsSubscriberTest {
         deliveries = mock(DeliveryService.class);
         subscriber = new MqttGpsSubscriber(
                 false, "tcp://localhost:1883", "test-client", MqttTopic.FILTER,
-                "", "", users, deliveries);
+                "", "", "", users, deliveries);
         courierId = UUID.randomUUID();
         deliveryId = UUID.randomUUID();
         courier = new User("courier1@swift.com", "x", Role.LIVREUR);

@@ -1,0 +1,9 @@
+# Topic ACLs for the local SwiftDeliver MQTT broker.
+#
+# - backend (subscriber): read-only on the position telemetry topic tree.
+# - every other authenticated user (one identity per courier, username = the
+#   courier UUID) may ONLY write under its own courier prefix.
+user backend
+topic read swiftdeliver/v1/couriers/+/deliveries/+/position
+
+pattern write swiftdeliver/v1/couriers/%u/deliveries/+/position

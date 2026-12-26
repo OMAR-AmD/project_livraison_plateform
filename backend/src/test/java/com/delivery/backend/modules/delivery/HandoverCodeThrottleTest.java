@@ -78,18 +78,12 @@ class HandoverCodeThrottleTest {
                 repository,
                 mock(UserRepository.class),
                 mock(NotificationService.class),
-                mock(RedisTemplate.class),
-                mock(SimpMessagingTemplate.class),
-                new ObjectMapper(),
                 mock(RouteOptimizationService.class),
                 mock(PricingService.class),
-                mock(TrajectoryFraudService.class),
-                mock(FraudTrailStore.class),
                 proofService,
                 limiter,
                 mock(SealChainHeadRepository.class),
                 mock(SealTombstoneRepository.class),
-                null,
                 null,
                 null);
     }

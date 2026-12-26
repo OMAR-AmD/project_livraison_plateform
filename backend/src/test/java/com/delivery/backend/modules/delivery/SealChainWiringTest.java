@@ -86,19 +86,27 @@ class SealChainWiringTest {
                 repository,
                 mock(UserRepository.class),
                 notifications,
-                redis,
-                mock(SimpMessagingTemplate.class),
-                new ObjectMapper(),
                 mock(RouteOptimizationService.class),
                 mock(PricingService.class),
-                mock(TrajectoryFraudService.class),
-                mock(FraudTrailStore.class),
                 proofService,
                 new HandoverCodeRateLimiter(5, 20, Duration.ofMinutes(15),
                         Clock.fixed(Instant.parse("2026-10-13T10:00:00Z"), ZoneOffset.UTC)),
                 headRepository,
                 tombRepository,
                 null,
+                tracking());
+    }
+
+    /** Real tracking service wired to the same mocks, so live-position fallbacks work. */
+    private CourierTrackingService tracking() {
+        return new CourierTrackingService(
+                repository,
+                notifications,
+                redis,
+                mock(SimpMessagingTemplate.class),
+                new ObjectMapper(),
+                mock(TrajectoryFraudService.class),
+                mock(FraudTrailStore.class),
                 null,
                 null);
     }
@@ -416,11 +424,9 @@ class SealChainWiringTest {
                 any(java.time.LocalDateTime.class), any()))
                 .thenReturn(new DeliveryProofService.Seal("b".repeat(64), at));
         DeliveryService bounded = new DeliveryService(
-                repository, mock(UserRepository.class), mock(NotificationService.class), redis,
-                mock(SimpMessagingTemplate.class), new ObjectMapper(),
-                mock(RouteOptimizationService.class), mock(PricingService.class),
-                mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proof,
-                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null, null, null);
+                repository, mock(UserRepository.class), mock(NotificationService.class),
+                mock(RouteOptimizationService.class), mock(PricingService.class), proof,
+                mock(HandoverCodeRateLimiter.class), headRepository, tombRepository, null, tracking());
 
         Delivery delivery = inTransitOrder();
         when(headRepository.lockHead()).thenReturn(Optional.of(head(null, 0)));
@@ -548,11 +554,9 @@ class SealChainWiringTest {
     void aSuccessfulCodeIsReportedToTheLimiter() {
         HandoverCodeRateLimiter limiter = mock(HandoverCodeRateLimiter.class);
         DeliveryService coded = new DeliveryService(
-                repository, mock(UserRepository.class), notifications, redis,
-                mock(SimpMessagingTemplate.class), new ObjectMapper(),
-                mock(RouteOptimizationService.class), mock(PricingService.class),
-                mock(TrajectoryFraudService.class), mock(FraudTrailStore.class), proofService,
-                limiter, headRepository, tombRepository, null, null, null);
+                repository, mock(UserRepository.class), notifications,
+                mock(RouteOptimizationService.class), mock(PricingService.class), proofService,
+                limiter, headRepository, tombRepository, null, tracking());
 
         Delivery delivery = inTransitOrder();
         String code = proofService.handoverCode(delivery.getId());

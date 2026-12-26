@@ -1,0 +1,12 @@
+{
+  "target": "InfluxDB /api/v2/write (measurement gps_fix_loadtest)",
+  "threads": 8,
+  "pointsWritten": 400,
+  "durationSeconds": 0.38,
+  "pointsPerSecond": 1053.7,
+  "errors": 0,
+  "p50Ms": 5.34,
+  "p95Ms": 16.18,
+  "p99Ms": 29.94,
+  "meanMs": 6.79
+}

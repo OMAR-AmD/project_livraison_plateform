@@ -10,6 +10,27 @@ server:
   # is never emitted and redirects/URLs are built with the wrong scheme.
   forward-headers-strategy: framework
 
+# Observability: Prometheus scrape endpoint + health on an internal management
+# port (not exposed by render.yaml; docker-compose publishes it on host loopback
+# 127.0.0.1:9090 only). See docs/operations/OBSERVABILITY.md.
+management:
+  server:
+    port: ${MANAGEMENT_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: swiftdeliver-backend
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
 spring:
   datasource:
     # The host is overridable because it has to be. Hardcoded, it is `localhost`
@@ -42,10 +63,9 @@ spring:
 
   jpa:
     hibernate:
-      # Demo convenience, not a production migration strategy. Set
-      # JPA_DDL_AUTO=validate once Flyway/Liquibase owns the schema; production
-      # must not mutate its own schema at boot.
-      ddl-auto: ${JPA_DDL_AUTO:update}
+      # Flyway owns the schema (src/main/resources/db/migration). Hibernate only
+      # checks entities against it; it must never mutate the schema at boot.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     # SQL logging is a debugging aid. It leaks query text and parameter values
     # into platform logs, so it is off by default and opt-in with JPA_SHOW_SQL.
     show-sql: ${JPA_SHOW_SQL:false}
@@ -53,6 +73,17 @@ spring:
       hibernate:
         format_sql: ${JPA_FORMAT_SQL:false}
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    # Existing databases created before Flyway have no history table: record a
+    # version-1 baseline (skip V1) and apply V2+. A fresh/empty database runs
+    # V1 then V2+. Either way, the schema ends at the same version.
+    baseline-on-migrate: true
+    baseline-version: 1
+    baseline-description: "pre-flyway baseline"
+    validate-on-migrate: true
 
   ai:
     ollama:
@@ -113,6 +144,8 @@ application:
     # The broker requires authentication; the backend user only has read ACL.
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
+    # PEM CA certificate used to verify the Mosquitto TLS listener (ssl://).
+    ca-cert-path: ${MQTT_CA_CERT_PATH:}
   security:
     oidc:
       # Keycloak / OIDC resource-server mode. When enabled, bearer tokens are
