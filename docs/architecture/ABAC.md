@@ -25,8 +25,10 @@ three families of attributes instead of the role alone.
 | `UPDATE_STATUS` / `UPDATE_LOCATION` | deny | deny | allow (domain service still enforces transitions) | deny |
 | `ASSIGN`, `READ_TRAJECTORY`, `WRITE_REVIEW` | deny | deny | deny | deny |
 
-ADMIN is allowed every action. An unknown action, unknown delivery or missing
-subject **fails closed** (deny).
+ADMIN is allowed every action. An unknown action or missing subject **fails
+closed** (deny); an unknown delivery is denied for non-admins (no id probing),
+while an admin passes through so the service answers its honest "Delivery not
+found" instead of a misleading 403.
 
 ## How it is enforced
 

@@ -113,13 +113,16 @@ class AbacPolicyTest {
     }
 
     @Test
-    @DisplayName("unknown delivery, unknown action or missing subject all fail closed")
+    @DisplayName("unknown delivery fails closed for non-admins; an admin reaches the service's not-found")
     void failsClosed() {
-        assertFalse(policy.can(owner, UUID.randomUUID(), "READ"));
+        UUID unknown = UUID.randomUUID();
+        assertFalse(policy.can(owner, unknown, "READ"));
         assertFalse(policy.can(null, delivery.getId(), "READ"));
         assertFalse(policy.can(owner, delivery.getId(), "NOT_AN_ACTION"));
         assertFalse(policy.can(owner, delivery.getId(), null));
         assertTrue(policy.can(owner, delivery.getId(), "READ"));
         assertFalse(policy.can(otherClient, delivery.getId(), "READ"));
+        assertTrue(policy.can(admin, unknown, "READ"),
+                "admin passes ABAC so the service can answer Delivery not found");
     }
 }

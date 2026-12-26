@@ -50,7 +50,10 @@ public class AbacPolicy {
         }
         Delivery delivery = deliveries.findById(deliveryId).orElse(null);
         if (delivery == null) {
-            return false;
+            // Non-admins fail closed on unknown ids (no probing). Admins pass
+            // through so the service answers its honest "Delivery not found"
+            // instead of a misleading 403.
+            return subject.getRole() == Role.ADMIN;
         }
         return allows(subject, delivery, parsed);
     }
