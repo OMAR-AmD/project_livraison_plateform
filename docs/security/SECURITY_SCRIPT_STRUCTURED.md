@@ -1,5 +1,7 @@
 # Script sécurité structuré — SwiftDeliver
 
+> **Mise à jour 28/12/2026 — auto-hébergement.** Le blueprint Render a été retiré du dépôt ; le projet se déploie uniquement par Docker Compose (`docs/operations/DEPLOY.md`), sans dépendance cloud. Les mentions de Render ci-dessous sont historiques.
+
 > **But :** script oral + référence, section par section.  
 > **Gabarit :** Concept → Ce qui est fait → Ce qui est assumé → Prochaine étape → Phrase à dire.  
 > **État :** après correctifs. CORS, CSP/HSTS, `show-sql`, rootfs read-only, `cap_drop` et `no-new-privileges` sont corrigés.  
@@ -117,7 +119,7 @@
 - `JwtService` refuse une clé < 32 octets.
 - Clé de preuve dérivée : `HMAC(root, "swiftdeliver/delivery-proof/v1")`.
 - Clé de code de remise distincte.
-- `.env` ignoré ; CI avec placeholders ; Render génère la clé JWT.
+- `.env` ignoré ; CI avec placeholders ; opérateur/fournisseur d'hébergement fournit la clé JWT (aucune valeur par défaut).
 - `show-sql` passé à **false**.
 
 **Ce qui est assumé —**
@@ -312,7 +314,7 @@
 - Images/actions épinglées par tag, pas digest/SHA.
 - Pas de SCA/SAST/DAST.
 - Ports locaux exposés, Redis sans auth, pas de TLS local.
-- Render free tier ; suite de tests locale non isolée.
+- Suite de tests locale non isolée (pas de Testcontainers).
 
 **Prochaine étape —**
 - Épingler les digests/SHA.
@@ -337,7 +339,7 @@
 - Login limiter en mémoire, reset au restart, par instance.
 - `X-Forwarded-For` non vérifié → spoof/DoS derrière IP partagée.
 - Pas de rate limit général API/chat.
-- Render free/OSRM public = dépendances externes.
+- Tuiles OSM / Nominatim publics = dépendances externes (repli coordonnées hors-ligne).
 
 **Prochaine étape —**
 - Login limiter Redis + proxy de confiance.

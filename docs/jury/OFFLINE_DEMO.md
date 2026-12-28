@@ -1,7 +1,7 @@
 # Exam-room & offline demo runbook
 
-Goal: **the demo never depends on public Nominatim, OSM tiles, Render or a
-stable Wi-Fi.** Everything core runs locally in Docker.
+Goal: **the demo never depends on public Nominatim, OSM tiles, an external
+cloud host or a stable Wi-Fi.** Everything core runs locally in Docker.
 
 ## 1. What works without internet
 
@@ -14,7 +14,7 @@ stable Wi-Fi.** Everything core runs locally in Docker.
 | Mosquitto MQTT/TLS, InfluxDB, Prometheus | Yes | Local containers / `localhost:9090` |
 | Ollama assistant | Yes, if models pulled | `ollama serve` + `llama3.2:3b` + `nomic-embed-text` |
 | Public OSM tiles, Nominatim search/reverse | **No** | Calls time out after 3.5 s; booking still works via coordinates |
-| Render cloud URL | **No** | Use local stack; keep cloud as a screenshot/video fallback |
+| Any external cloud host | **No** | Project is local/self-hosted; no cloud deployment is required |
 
 ## 2. Standard coordinates for the demo
 
@@ -48,11 +48,12 @@ a dependency.
 
 ## 4. Internet / hotspot plan
 
+- No cloud host is used: the stack is local/self-hosted. The internet only
+  helps for public map tiles and address search.
 - Test the phone hotspot on the exam laptop **the day before**.
-- If online: wake the Render URLs 10 minutes before (free tier sleeps) and open
-  them in tabs; keep the local stack as the primary demo.
-- If offline: skip the cloud URL and show CI evidence via screenshots/recorded
-  video; run the whole demo locally.
+- If online: tile/search enrichments are available; keep working on `localhost`.
+- If offline: use the coordinate fallback above; run the whole demo locally and
+  show CI evidence from screenshots/backup video.
 - Never type an address expecting suggestions when Nominatim may be blocked;
   use the coordinates above.
 

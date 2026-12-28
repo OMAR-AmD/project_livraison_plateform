@@ -6,7 +6,7 @@ stack; the product code lives in `backend/`, `frontend/` and `ml/`.
 | File | Purpose |
 | :--- | :--- |
 | `prepare-osrm.sh` | One-command OSRM routing-data preparation (map extract → `.osrm`) |
-| `check_render_blueprint.py` · `validate_render_blueprint.py` | Validate `render.yaml` consistency / schema (CI calls `check_render_blueprint.py`) |
+| `demo_preflight.ps1` | One-command pre-demo check: Docker, `.env`, TLS material, 7 services, model (120 trees), OSRM, InfluxDB, Mosquitto TLS, frontend proxy, demo logins, rejected SSE `?token=` |
 | `rag_regression.py` · `rag_regression_report.json` | Regression check for the RAG assistant (FAQ fast-path + open questions) |
 | `demo_predict.ps1` | Call the admin prediction endpoint with a sample feature vector |
 | `setup_demo_orders.js` | Create demo orders for a walkthrough |

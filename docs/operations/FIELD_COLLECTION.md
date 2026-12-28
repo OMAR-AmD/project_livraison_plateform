@@ -52,17 +52,18 @@ $env:FIELD_COLLECTION_REQUIRE_CONSENT="true"
 .\mvnw.cmd spring-boot:run
 ```
 
-### Sur Render
+### Sur un déploiement auto-hébergé
 
-Backend service → **Environment** → ajouter :
+Ajouter dans `.env` (ou l'environnement du conteneur backend) :
 
 ```text
 FIELD_COLLECTION_ENABLED=true
 FIELD_COLLECTION_REQUIRE_CONSENT=true
 ```
 
-Puis redéployer. Pour la démo publique, laisse `false` : la collecte ne doit
-pas écrire de traces pendant que le jury clique.
+Puis redémarrer le backend (`docker compose up -d backend`). Pour la démo,
+laisse `false` : la collecte ne doit pas écrire de traces pendant que le jury
+clique.
 
 Les valeurs par défaut sont dans `backend/src/main/resources/application.yml` :
 

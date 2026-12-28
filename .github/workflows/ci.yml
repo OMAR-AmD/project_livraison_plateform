@@ -513,20 +513,6 @@ jobs:
           DB_PASSWORD: ci-placeholder-password-not-used
         run: docker compose config --quiet
 
-      # render.yaml is how the platform reaches a public cloud, and it fails in a
-      # way nothing else here would notice: the repo stays green while a deploy
-      # is rejected. Render's own schema cannot be checked from CI without
-      # depending on a remote URL, and that check is run by hand before a release
-      # instead. What is checked here is the failure the schema is structurally
-      # unable to see -- an environment variable pointing at a database or service
-      # this blueprint does not declare, which validates perfectly and then hands
-      # the backend an empty host.
-      - name: The cloud blueprint is internally consistent
-        run: |
-          set -euo pipefail
-          pip install --quiet pyyaml
-          python scripts/check_render_blueprint.py render.yaml
-
       - name: Report image sizes
         run: |
           docker images --format '  {{.Repository}}:{{.Tag}}  {{.Size}}' \

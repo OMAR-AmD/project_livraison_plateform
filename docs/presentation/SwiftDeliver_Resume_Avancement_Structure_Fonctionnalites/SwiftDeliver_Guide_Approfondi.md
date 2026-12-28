@@ -1,5 +1,7 @@
 # SwiftDeliver — guide approfondi
 
+> **Mise à jour 28/12/2026 — auto-hébergement.** Le blueprint Render a été retiré du dépôt ; le projet se déploie uniquement par Docker Compose (`docs/operations/DEPLOY.md`), sans dépendance à un fournisseur cloud. Ce guide date d'octobre 2026 (modèle v1, chiffres anciens) : pour l'état courant, voir `ml/MODEL_V2.md`, `docs/jury/` et le README.
+
 > **Avancement, structure, fonctionnalités, logiciel et sécurité — expliqués en profondeur.**
 > Chaque point suit le même fil : le problème, la décision, l'implémentation réelle,
 > les cas limites, les preuves, puis ce qui reste fragile.

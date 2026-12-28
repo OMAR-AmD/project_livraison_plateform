@@ -29,8 +29,8 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 ## 2. Baseline (Industrialization & Security)
 
 - **Containerization**: Dockerfiles for frontend/backend + docker-compose.yml orchestrating Postgres, Redis, OSRM, backend, frontend.
-- **CI/CD**: GitHub Actions CI (build/test style checks) with auto-deploy on Render (checksPass).
-- **Public hosting**: Render free tier (frontend + backend + Key Value Redis + managed PostgreSQL considerations).
+- **CI/CD**: GitHub Actions CI runs 4 jobs (backend tests, frontend lint/build, auth E2E, container image smoke tests); there is no cloud deploy step.
+- **Hosting**: self-hosted Docker Compose on a single host/VPS (no vendor-specific cloud blueprint or external hosting dependency).
 - **Authentication**: JWT access tokens, role-based access control (CLIENT/COURIER/ADMIN).
 - **Security hardening**: tokenVersion + logout revocation; login rate-limiting (fixed-window per-account + per-client IP) returning 429 + Retry-After; handover-code throttling (per-delivery 5 / per-courier 20 per 15-min window, failures only, success clears the delivery counter) so the six-digit code cannot be brute-forced; password hashing (BCrypt-style standard).
 - **Delivery proofs**: HMAC-sealed delivery confirmations (proof hash, deliveredAt/lat/lng, distance), verifiable by admin; prevents proof transplantation.
@@ -77,7 +77,7 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 - Capabilities: answers FAQ; grounds in client's active orders (IDs, addresses, status, price, payment); cancelling takes two steps (propose, then an explicit yes executes it) and only the client's own PENDING order, using exact ID; constrained tool use with guardrails.
 - Behavior: returns friendly "unavailable" if Ollama missing/retrieval fails → rest of platform unaffected.
 - UI: floating ChatWidget in client dashboard (bottom-right). Only visible to clients (mounted in ClientView).
-- Cloud: not cloud-wide (no Ollama on Render) → clients on phone hitting cloud get unavailable response. Works when backend can reach local Ollama (demo/LAN).
+- Self-hosted: assistant needs local Ollama; without it the widget returns its friendly unavailable response and the rest of the platform is unaffected. Works when the backend can reach Ollama (demo/LAN).
 - Demo recording (one take, scripted against the live stack): `swiftdeliver_full_demo.webm` — map booking + payment, handover code shown, courier start/arrive/scan to a codeVerified seal, 5-star rating, admin fleet view, assistant order + refund answers. Watch (unlisted): https://www.youtube.com/watch?v=QY6oAdbI_DA
 
 ### 4.2 Trajectory Anomaly Detection (ML, in-product)
@@ -108,12 +108,12 @@ The platform supports three roles (Client, Courier, Admin), real-time tracking, 
 
 ## 6. Limitations & Scope
 
-- **Chat availability**: requires Ollama running locally (llama3.2:3b + nomic-embed-text). Unavailable on Render by design (zero-cost). 
+- **Chat availability**: requires Ollama running locally (llama3.2:3b + nomic-embed-text). Without it the assistant degrades gracefully; the rest of the platform is unaffected. 
 - **Nominatim**: external reverse/geocode lookups used in browser; tests stub it for determinism.
 - **OSRM**: demo/public or local container; absence degrades to manual dispatch.
 - **Wake lock**: best-effort; on some browsers/OS the "Signal lost" badge can still appear if screen locks aggressively (documented).
 - **Fraud model**: trained on synthetic data; explicitly presented as decision-support with disclaimers (not evidentiary proof).
-- **Scaling risks (demo-grade, by design)**: Render free sleeps (~15 min idle, ~60 s wake) and deletes Postgres 30 days after creation; routing and geocoding ride rate-limited public servers (OSRM demo, Nominatim). Fine for a jury demo, not a production plan — each has a named paid/self-hosted replacement.
+- **Scaling risks (demo-grade, by design)**: single backend instance (in-memory trajectory state, SSE emitters, login limiter); no managed backups or autoscaling; public map tiles/address search depend on external OSM/Nominatim (offline fallback in `docs/jury/OFFLINE_DEMO.md`). Fine for a jury demo, not a production plan — each has a named self-hosted replacement.
 
 ### Field-retraining plan (the circling blind spot)
 
@@ -129,6 +129,5 @@ Until step 1 yields data, the loop blind spot is stated here and on the alert it
 
 ## 7. Access & Demo Notes
 
-- Live cloud: Frontend https://swiftdeliver-frontend.onrender.com, Backend https://swiftdeliver-backend-j47m.onrender.com (use correct backend suffix as deployed).
-- Local: http://localhost:3000/login (frontend), http://localhost:8080 (backend), via docker compose up --build.
+- Self-hosted: http://localhost:3000/login (frontend), http://localhost:8080 (backend), via `docker compose up -d --build`. No public cloud instance is required; the previous cloud deployment was removed.
 - Demo accounts (password password123): admin@swift.com, courier1@swift.com, courier2@swift.com, client1@swift.com, client2@swift.com, client3@swift.com.

@@ -9,10 +9,10 @@ the local stack during a full rehearsal, not estimated. The ordering is the one
 validated end-to-end by `frontend/rehearse_demo.js` (see "Full rehearsal" below).
 
 Accounts — public demo accounts with a published password (`password123` locally;
-on the public site a generated `DEMO_PASSWORD` from the Render dashboard):
+a self-hosted deployment may override it with `DEMO_PASSWORD`):
 `admin@swift.com`, `courier1@swift.com`,
 `courier2@swift.com`, `client1@swift.com`, `client2@swift.com`,
-`client3@swift.com`. They exist so the platform (local and cloud) is demoable
+`client3@swift.com`. They exist so the local demo stack is demoable
 on first boot and hold demo data only.
 
 ---
@@ -27,10 +27,12 @@ on first boot and hold demo data only.
 | OSRM up | `curl "http://localhost:5000/route/v1/driving/-7.6311,33.5891;-7.5898,33.5731?overview=false"` | `"code":"Ok"` |
 | Frontend | open `http://localhost:3000/login` | login page |
 | **Warm the assistant** | send one question in the client chat | first answer 20–40 s (loads the model); it is then warm for ~5 min |
-| Wake the cloud | open `https://swiftdeliver-frontend.onrender.com` | free tier may answer `503` once, then `200` after ~1 min |
+| Offline fallback | see [`../jury/OFFLINE_DEMO.md`](../jury/OFFLINE_DEMO.md) | standard coordinates ready; backup video tested offline |
 
-The assistant is a **local-only** feature (Ollama lives on the host); the cloud
-deployment has no Ollama, so demo the chat locally.
+The assistant is a **local-only** feature (Ollama lives on the host). No cloud
+host is required: the core demo runs entirely on the local Docker stack; only
+public map tiles and address search call the internet (coordinate fallback in
+the offline runbook).
 
 Optional but recommended: run the whole sequence once as a rehearsal. It plays
 the real UI and the real scripts in order and timestamps every phase:
@@ -42,17 +44,19 @@ node rehearse_demo.js
 
 ---
 
-## 1. Cloud + CI/CD (~2 min, no login)
+## 1. CI/CD + local stack (~2 min, no login)
 
 1. GitHub → **Actions**: show the latest run green — jobs *Backend*,
    *Frontend*, *Frontend auth E2E*, *Container images*.
-2. Open the deployed frontend: `https://swiftdeliver-frontend.onrender.com`.
+2. Open the local frontend: `http://localhost:3000/login`.
 3. Backend health (through the app's real path):
-   `https://swiftdeliver-frontend.onrender.com/api/v1/health` →
+   `http://localhost:3000/api/v1/health` →
    `"fraudModel":"loaded","fraudTrees":120`.
 
-Talking point: the same commit is what CI built, what Docker runs, and what is
-deployed — two web services, `autoDeployTrigger: checksPass`.
+Talking point: the same commit is what CI tested and what Docker Compose runs
+on this machine. CI has no deploy step and no cloud-vendor dependency;
+deployment is the explicit self-hosted `docker compose up -d --build` (see
+`DEPLOY.md`).
 
 ---
 
@@ -162,8 +166,8 @@ it, which is stated on screen rather than hidden. Verify with
 The mode is picked automatically: the laptop and the rehearsal stay on the
 simulator, so their behaviour is deterministic. To show a **real** trajectory:
 
-1. Open the **deployed site (HTTPS)** on the phone, sign in as **courier1**, start
-   the delivery.
+1. Open the app in a **secure context** on the phone (HTTPS through a TLS
+   reverse proxy, or `localhost`), sign in as **courier1**, start the delivery.
 2. The badge reads **Sharing live location** (not *Simulating GPS*), and the
    client section follows the phone as you move. Zoom to street level (up to
    zoom 19) to see the marker track small movements.
@@ -173,12 +177,12 @@ simulator, so their behaviour is deterministic. To show a **real** trajectory:
    sleep: a sleeping phone suspends geolocation, which used to make the client
    read **Signal lost** mid-delivery. Locking the screen by hand still does.
 
-Geolocation is only allowed in a **secure context**, so this works on the
-deployed site (`https://…onrender.com`) or `localhost`, but **not** on the LAN URL
-`http://192.168.137.1:3000` — there the button warns and stays on the simulator.
-On the cloud the client's map also needs the cache in the backend's region
-(Render Blueprint re-apply); the courier's own screen follows the phone
-regardless. Verify end-to-end with `node verify_real_gps.js`.
+Geolocation is only allowed in a **secure context**, so `localhost` on the
+laptop works, and a phone needs HTTPS; the plain LAN URL
+`http://192.168.137.1:3000` cannot use it — there the button warns and stays on
+the simulator. For the exam, the simulator is deterministic and recommended.
+Verify end-to-end with `node verify_real_gps.js` (localhost) or keep the
+simulator for the stage.
 
 ---
 
@@ -272,7 +276,7 @@ on your machine. Zero cost, no external API.
 
 | # | Segment | Mechanical | On stage |
 | :- | :--- | :--- | :--- |
-| 1 | Cloud + CI | — | ~2 min (browsing) |
+| 1 | CI + local health | — | ~2 min (browsing) |
 | 2 | Security (first) | 2.6 s (two scripts) | ~1 min |
 | 3 | Booking + auto-dispatch | 10.6 s (quote 0.3 s, pay 4.6 s) | ~1.5 min |
 | 4 | Live tracking | 5.7 s (Live 4.7 s after Start) | ~1.5 min |
@@ -320,6 +324,8 @@ stack before the exam — timings vary by machine and routing latency).
    is shown with the scripted probe, which takes ~66 s — talk over it, or
    pre-run it with `KEEP=1` and present the resulting panel.
 7. **Assistant cold start** is 20–40 s for the first question. Warm it in step 0.
-8. **Cloud free tier** sleeps after ~15 min idle and its Postgres is deleted
-   after 30 days without backup. Wake it before the demo; recreate/re-apply
-   within 30 days.
+8. **No external cloud dependency.** Deployment is self-hosted Docker Compose
+   (`DEPLOY.md`); the stack does not rely on a PaaS. Run
+   `scripts/demo_preflight.ps1` every morning and keep an offline backup video.
+   Public tiles/geocoding can be unavailable — the coordinate fallback is in
+   `docs/jury/OFFLINE_DEMO.md`.

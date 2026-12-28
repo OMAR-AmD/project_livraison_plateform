@@ -32,7 +32,7 @@ Benramdane Kamal, Akby Anass; repository on branch `main`.
 - Full documentation set in the repo: `README.md`, `SYSTEM_ARCHITECTURE.md`,
   `API_REFERENCE.md`, `DEMO.md`, `DEPLOY.md`, `SWIFTDELIVER_REPORT.md`.
 - **NEW** — `PROJECT_OVERVIEW.md` added: the whole platform in one self-contained document.
-- CI (`.github/workflows/ci.yml`) and the Render blueprint (`render.yaml`) are wired.
+- CI (`.github/workflows/ci.yml`) runs backend tests, frontend build/lint, auth E2E and container smoke tests; deployment is self-hosted Docker Compose (no cloud vendor dependency).
 
 ---
 
@@ -275,7 +275,7 @@ throttle), logout revocation, 500 m + fail-closed codes, graceful Redis/OSRM
 degradation, CHECK migration at boot. Playwright `verify_*` suites plus a
 15-check end-to-end rehearsal (15/15); unit tests pin the run-rule boundaries
 (inclusive threshold, runs-not-totals). CI: mvnw tests, lint/build, container
-checks; Render deploys on green only.
+checks; deployment is explicit self-hosted Docker Compose (no cloud deploy step).
 
 **Advancement**
 - Rate limiting: login limiter **plus the handover-code throttle** (**NEW**).
@@ -288,7 +288,7 @@ checks; Render deploys on green only.
 - **NEW** — fraud verifiers hardened (`479b4b6`): stale-probe sweep + id-based
   row locators; the live verifier asserts the product contract (the run rule)
   rather than an unstable per-fix count.
-- CU / CI: `mvnw` tests, lint/build, container checks; Render deploys on green only.
+- CU / CI: `mvnw` tests, lint/build, auth E2E, container checks; deployment is explicit self-hosted Docker Compose.
 - Latest runs: **183 backend tests green**; `verify_stats` 17/17,
   `verify_fraud_panel` 17/17, `verify_fraud_live` 10/10, `verify_chain` 13/13,
   `verify_chat_discipline` 5/5, rehearsal 15/15.
@@ -305,7 +305,7 @@ Payment simulated (no PSP). Chat unavailable on public cloud; free-tier sleep,
 **Advancement**
 - Multi-stage Dockerfiles + `docker-compose.yml` (5 services).
 - Green GitHub Actions pipeline gating deployment (`autoDeployTrigger: checksPass`).
-- Public Render Blueprint (Frankfurt, free tier) with demo accounts.
+- Self-hosted Docker Compose deployment (single host / VPS) with demo accounts; no vendor-specific cloud blueprint.
 - PC tunnel for full demos (local Ollama).
 - Caveats documented rather than hidden: payment simulated; chat `unavailable`
   on the public cloud; free-tier sleep, 30-day Postgres, rate-limited

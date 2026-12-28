@@ -45,7 +45,7 @@ import java.util.Collection;
 @ConditionalOnProperty(name = "application.security.oidc.enabled", havingValue = "true")
 public class OidcSecurityConfig {
 
-    @Value("${application.security.cors.allowed-origins:http://localhost:3000,http://localhost:3001,https://swiftdeliver-frontend.onrender.com}")
+    @Value("${application.security.cors.allowed-origins:http://localhost:3000,http://localhost:3001}")
     private String allowedOrigins;
 
     private final UserRepository users;

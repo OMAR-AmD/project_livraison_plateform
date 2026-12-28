@@ -60,9 +60,9 @@ $env:FLYWAY_ENABLED = "false"
   stable now; renaming them requires a new migration.
 - **Extension privilege.** V1 starts with `CREATE EXTENSION IF NOT EXISTS vector`.
   With the compose and CI `admin` user (superuser) this is fine. Existing
-  managed databases (e.g. Render) already have `vector` installed and are
-  baselined over V1; a brand-new managed database where the DB role cannot
-  create extensions must have `vector` provisioned first.
+  managed PostgreSQL databases already have `vector` installed and are
+  baselined over V1; a brand-new database where the DB role cannot create
+  extensions must have `vector` provisioned first.
 - **`vector_store` is in V1** for completeness, and `ChatService` still runs its
   defensive `CREATE TABLE IF NOT EXISTS` because the RAG assistant is optional.
 - **Run migrations once per deployment.** With the current single backend

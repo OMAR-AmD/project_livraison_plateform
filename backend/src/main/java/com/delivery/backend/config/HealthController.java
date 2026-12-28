@@ -13,8 +13,8 @@ import java.util.Map;
  * <p>This endpoint exists because the application had no public 2xx path at all:
  * every route answered 403, 404 or 405 to an unauthenticated GET. A platform that
  * defines "healthy = answered 2xx" therefore could never route traffic here -- the
- * backend booted perfectly and was still reported dead. Render rejected every
- * obvious candidate, which is what surfaced the gap.
+ * backend booted perfectly and was still reported dead by a platform health
+ * check that expected a 2xx path.
  *
  * <p><b>It deliberately does not check Postgres, Redis or OSRM.</b> That is a
  * design decision, not an omission. A probe whose verdict depends on a dependency

@@ -1,8 +1,8 @@
 # Load test + VPS decision
 
 Board task #8. The goal is twofold: know roughly where the single-instance
-stack saturates, and decide between staying on the free tier (Render) or moving
-to a small VPS if the project continues past the academic defence.
+stack saturates, and decide the deployment target (local laptop vs a small
+VPS).
 
 ## What was measured
 
@@ -112,4 +112,5 @@ real pilot.
   probe is the remaining piece.
 - Measure live-map REST polling and SSE notification fan-out: M simultaneous
   viewers on one delivery.
-- Re-run behind Render/VPS with a real network round-trip, not loopback.
+- Re-run behind a remote VPS / reverse proxy with a real network round-trip,
+  not loopback.

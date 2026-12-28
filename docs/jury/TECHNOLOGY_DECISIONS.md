@@ -17,7 +17,7 @@ They are **indicative single-machine samples**, not production SLAs.
 | Local-first, demo must survive poor internet | Self-hosted OSRM + PostgreSQL + Redis; mock payment; coordinate fallback when Nominatim is unavailable |
 | AI must be explainable and auditable | 120-tree Random Forest exported as JSON, evaluated in Java; Python↔Java parity test; no black-box model server |
 | Security / enterprise topics expected by the jury | JWT + ABAC, optional Keycloak/OIDC, MQTT/TLS with per-courier ACL, HMAC seal chain |
-| No budget for managed services | Free-tier Render blueprint for cloud evidence; 4 GB VPS is the realistic pilot target |
+| No managed-cloud dependency | Deploy self-hosted with Docker Compose; no vendor-specific blueprint or external service needed; 4 GB VPS is the realistic pilot target |
 
 ## 2. What was measured (and how)
 
@@ -57,7 +57,7 @@ They are **indicative single-machine samples**, not production SLAs.
 | Notifications | SSE with `fetch()` + Bearer header | WebSocket, polling | Good; token never in URL; in-memory emitters are a single-instance limit | Multiple instances → shared relay |
 | Maps / geocoding | Leaflet + OSM raster + Nominatim | MapLibre vector tiles, keyed providers, self-hosted tiles | No API key, lightweight; **external dependency** mitigated by coordinate fallback and the offline runbook | Production → self-hosted tiles/Nominatim or vector basemap |
 | Migrations / observability | Flyway + Actuator/Prometheus + `X-Request-Id` | Liquibase, OpenTelemetry stack | **Right-sized.** One JVM = metrics + correlated logs + alert rules are enough; no distributed tracing needed | Services multiply → OpenTelemetry |
-| Orchestration | Docker Compose + Render blueprint | Kubernetes, Terraform, VPS | Compose is right for one host; Render is demo/evidence only. ~1.6 GiB idle supports the 4 GB VPS recommendation in `LOAD_TEST.md` | Real pilot → small VPS |
+| Orchestration | Docker Compose (self-hosted / VPS) | Kubernetes, Terraform, managed PaaS | Compose is right for one host; no cloud-vendor dependency. ~1.6 GiB idle supports the 4 GB VPS recommendation in `LOAD_TEST.md` | Real pilot → small VPS with backups/TLS |
 | CI / tests | JUnit + Playwright auth E2E (mocked) + container build | Testcontainers, real-stack E2E in CI, mutation in CI | Solid gates (273 tests, 4 jobs), but auth E2E mocks the API and demo rehearsals are manual | Add full-stack E2E + contract tests |
 
 ## 4. Not benchmarked — do not claim optimality

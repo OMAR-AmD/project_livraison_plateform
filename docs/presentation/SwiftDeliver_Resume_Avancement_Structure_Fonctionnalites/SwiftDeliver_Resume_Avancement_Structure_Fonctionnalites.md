@@ -1,5 +1,7 @@
 # SwiftDeliver — avancement, structure et fonctionnalités
 
+> **Mise à jour 28/12/2026 — auto-hébergement.** Le blueprint Render a été retiré du dépôt ; le projet se déploie uniquement par Docker Compose (`docs/operations/DEPLOY.md`), sans dépendance à un fournisseur cloud. Les mentions de Render dans ce document (daté d'octobre 2026) sont historiques ; pour l'état courant, voir le README et `docs/jury/`.
+
 > Plateforme de livraison du dernier kilomètre (Casablanca) — Next.js + Spring Boot.
 > Document de synthèse : où en est le projet, comment il est organisé, ce que fait
 > chaque fonctionnalité, et le parcours complet d'une donnée de l'entrée à la sortie.

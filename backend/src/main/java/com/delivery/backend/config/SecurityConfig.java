@@ -32,7 +32,7 @@ public class SecurityConfig {
      * through its own same-origin proxy, so this list only matters for direct
      * API clients. It must never be "*" with credentials.
      */
-    @Value("${application.security.cors.allowed-origins:http://localhost:3000,http://localhost:3001,https://swiftdeliver-frontend.onrender.com}")
+    @Value("${application.security.cors.allowed-origins:http://localhost:3000,http://localhost:3001}")
     private String allowedOrigins;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter, AuthenticationProvider authenticationProvider) {
@@ -51,8 +51,9 @@ public class SecurityConfig {
                 .frameOptions(frame -> frame.deny())
                 .referrerPolicy(referrer -> referrer.policy(
                         ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
-                // Only emitted on HTTPS requests; Render terminates TLS and the
-                // forwarded-headers strategy lets Spring see the original scheme.
+                // Only emitted on HTTPS requests; an HTTPS reverse proxy
+                // terminates TLS and the forwarded-headers strategy lets Spring
+                // see the original scheme.
                 .httpStrictTransportSecurity(hsts -> hsts
                         .includeSubDomains(true)
                         .maxAgeInSeconds(31_536_000)))

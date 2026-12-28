@@ -99,7 +99,7 @@ services:
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USERNAME:-admin}
-      # Local demo defaults: InfluxDB is not part of the production blueprint.
+      # Local demo defaults: InfluxDB is optional and disabled unless explicitly enabled.
       # Override these in .env for anything shared.
       DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:-swiftdeliver-influx-demo}
       DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-swiftdeliver}
@@ -235,7 +235,7 @@ services:
       OIDC_ISSUER_URI: "${OIDC_ISSUER_URI:-http://localhost:8081/realms/swiftdeliver}"
       OIDC_JWK_SET_URI: "${OIDC_JWK_SET_URI:-http://keycloak:8080/realms/swiftdeliver/protocol/openid-connect/certs}"
       # The container must not silently keep a localhost-only CORS allowlist.
-      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,https://swiftdeliver-frontend.onrender.com}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}"
       SPRING_PROFILES_ACTIVE: demo
       # Actuator/Prometheus management port (loopback-published by compose).
       MANAGEMENT_PORT: "${MANAGEMENT_PORT:-9090}"

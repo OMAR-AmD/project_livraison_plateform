@@ -9,11 +9,11 @@ scrape endpoint is not mixed with the public API:
 - `http://backend:9090/actuator/prometheus` — Prometheus text format
 - `http://backend:9090/actuator/health` — liveness of the app context
 - `http://localhost:8080/api/v1/health` — existing public health (status,
-  loaded model, tree count; used by Render/CI)
+  loaded model, tree count; used by CI and local probes)
 
 `docker-compose.yml` publishes the management port on host loopback only
-(`127.0.0.1:9090:9090`). `render.yaml` does not expose it: scrape it through
-the private network or add an authenticated metrics route there.
+(`127.0.0.1:9090:9090`). It is not exposed publicly: scrape it from the private
+Docker network or a local Prometheus instance; never publish it to the internet.
 
 **Access control.** `ManagementSecurityConfig` is ordered before the API chain
 and matches only `/actuator/**` (permit-all for scrapes/probes); every `/api/**`

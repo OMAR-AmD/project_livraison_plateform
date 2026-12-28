@@ -179,8 +179,8 @@ public class CourierTrackingService {
             // contains it into a 500. This is the same contract as the write
             // path above -- losing a coordinate is cheaper than losing the order
             // -- and it is what keeps the platform usable when the cache is
-            // unreachable (e.g. a Render Key Value provisioned in another region
-            // than the backend).
+            // unreachable (e.g. a cache provisioned in another region than the
+            // backend).
             log.warn("could not read courier position for delivery {}: {}", deliveryId, e.toString());
             return null;
         }

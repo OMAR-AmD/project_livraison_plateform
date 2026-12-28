@@ -105,12 +105,12 @@ JWT avec révocation (\texttt{tokenVersion}) ; limiteurs fail-closed (5 codes er
 La preuve doit être infaisemblable même par un administrateur : chaque sceau cite le précédent, supprimer une ligne casse la chaîne au maillon suivant, et une suppression légitime laisse une tombstone signée. \\
 
 Docker Compose + CI &
-Cinq conteneurs avec healthchecks réels (connexion DB, schéma, données de démo, modèle chargé). GitHub Actions : tests backend (Postgres/Redis réels), build frontend, images conteneur, validation compose et render.yaml. &
+Sept services avec healthchecks réels (connexion DB, schéma, données de démo, modèle chargé). GitHub Actions : 4 jobs — tests backend (Postgres/Redis réels), build frontend, auth E2E Playwright, smoke-tests des images conteneur, validation compose. &
 Les jobs vérifient des \emph{affirmations} plutôt que le build : le modèle est bien dans l'image ; sans clé de signature le refus de démarrer est affirmé et son motif vérifié ; une vraie connexion admin réussit. \\
 
 Déploiement &
-Un seul backend JVM, un frontend Next.js, blueprint cloud \texttt{render.yaml} (palier gratuit), pile locale complète par \texttt{docker compose up}. &
-Limite assumée et documentée : instance unique, limiteurs en mémoire par instance, pas de métriques/alerting --- c'est la carte « load test + VPS » du backlog, pas une revendication. \\
+Un seul backend JVM, un frontend Next.js, auto-hébergement par \texttt{docker compose up -d -{}-build} sur hôte unique / VPS (reverse proxy HTTPS optionnel), sans dépendance à un fournisseur cloud. &
+Limite assumée et documentée : instance unique (état en mémoire par instance), sauvegardes manuelles, pas de mise à l'échelle horizontale ; métriques Prometheus et règles d'alerte existantes (pas de multi-instance). \\
 
 \bottomrule
 \end{longtable}

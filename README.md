@@ -21,8 +21,8 @@ also arrive over **MQTT/TLS**.
 | **Backend** | [`backend/README.md`](backend/README.md) | Spring Boot app: `modules/{auth,delivery,ai,field,notification}`, model artifact, tests |
 | **Frontend** | [`frontend/README.md`](frontend/README.md) | Next.js app: `src/app`, `src/components`, `src/lib`, verification scripts |
 | **Documentation** | [`docs/README.md`](docs/README.md) | Architecture, operations, project history, security, presentation and reference PDFs |
-| **Scripts** | [`scripts/README.md`](scripts/README.md) | OSRM preparation, render blueprint checks, RAG regression, demo helpers |
-| **Stack config** | [`docker-compose.yml`](docker-compose.yml) · [`render.yaml`](render.yaml) · [`init.sql`](init.sql) | Local stack, cloud blueprint, pgvector bootstrap |
+| **Scripts** | [`scripts/README.md`](scripts/README.md) | OSRM preparation, RAG regression, demo helpers, one-command demo preflight |
+| **Stack config** | [`docker-compose.yml`](docker-compose.yml) · [`init.sql`](init.sql) | Local/self-hosted stack, pgvector bootstrap |
 | **Archive** | `archive/` | Old DB snapshots, scratch helper scripts, course material (gitignored) |
 
 ---
@@ -410,13 +410,12 @@ mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=demo
 | `client1@swift.com` | `password123` | `CLIENT` |
 
 These are public demo accounts with published passwords, seeded only under the
-`demo` profile (including the public cloud instance) so the platform is
-demoable on first boot. They hold demo data only; nothing about them is a
-production credential. Locally the password is the documented `password123`;
-on Render it is a generated `DEMO_PASSWORD` (dashboard → backend service →
-Environment), and every boot re-syncs the accounts to whatever value is set,
-so the dashboard value always works. Connection secrets (`JWT_SECRET_KEY`,
-`DB_PASSWORD`) are different: they have no defaults anywhere and refuse to boot without real values.
+`demo` profile so the platform is demoable on first boot. They hold demo data
+only; nothing about them is a production credential. Locally the password is
+the documented `password123`; a self-hosted deployment can override it with
+`DEMO_PASSWORD` (environment variable), and every boot re-syncs the accounts to
+whatever value is set. Connection secrets (`JWT_SECRET_KEY`, `DB_PASSWORD`) are
+different: they have no defaults anywhere and refuse to boot without real values.
 
 If you would rather promote an account you registered yourself, do it directly
 in the database. Registration refuses the `ADMIN` role on purpose, because the
@@ -459,12 +458,11 @@ trade-off for the single-instance free tier, documented rather than hidden.
 | [`docs/architecture/PROJECT_OVERVIEW.md`](docs/architecture/PROJECT_OVERVIEW.md) | The whole platform in one self-contained document |
 | [`docs/operations/API_REFERENCE.md`](docs/operations/API_REFERENCE.md) | Every endpoint, with request/response shapes and the role required |
 | [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) | Module map, the delivery/payment/dispatch flow, data model, and the AI subsystem |
-| [`docs/operations/DEPLOY.md`](docs/operations/DEPLOY.md) | Deploying the whole stack to a public cloud on a free tier, and verifying that what came up is what was described |
+| [`docs/operations/DEPLOY.md`](docs/operations/DEPLOY.md) | Self-hosted deployment on Docker Compose (single host / VPS) and verification |
 | [`docs/operations/DEMO.md`](docs/operations/DEMO.md) | The ten-minute demo runbook |
 | [`docs/ai/AI_AUDIT_ONE_PAGER.md`](docs/ai/AI_AUDIT_ONE_PAGER.md) · [`AI_AUDIT_RUNBOOK.md`](docs/ai/AI_AUDIT_RUNBOOK.md) | AI defence sheet and audit Q&A |
 | [`ml/MODEL_V2.md`](ml/MODEL_V2.md) · [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Current model protocol/numbers and the anomaly-vs-fraud naming glossary |
 | [`scripts/argumentaire_securite_realiste.tex`](scripts/argumentaire_securite_realiste.tex) | The written defence: the rubric baseline, the AI innovation, and an explicit account of what is planned or a known limit, each claim tied to a command that reproduces it |
 | [`scripts/justification_securite.tex`](scripts/justification_securite.tex) | Why the security/Data/AI axis was chosen (written before development); each axis is labelled with what was actually delivered and points back to the argumentaire |
 | [`docs/operations/FIELD_COLLECTION.md`](docs/operations/FIELD_COLLECTION.md) | Activating the opt-in #5a field collection: consent, labeling, retention and the honest 0/150 counter |
-| [`render.yaml`](render.yaml) | The cloud blueprint: both app images, Postgres, and the Redis-compatible cache |
 | [`scripts/prepare-osrm.sh`](scripts/prepare-osrm.sh) | One-command routing data preparation |

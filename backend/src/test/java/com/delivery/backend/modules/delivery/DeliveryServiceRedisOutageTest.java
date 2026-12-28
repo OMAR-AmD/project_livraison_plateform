@@ -26,9 +26,9 @@ import static org.mockito.Mockito.when;
 /**
  * A Redis outage must not turn readable orders into a 500.
  *
- * <p>Regression test for the live Cloud instance. The backend was deployed in
- * frankfurt while its Render Key Value took Render's default (oregon), so the
- * internal URL was unreachable. Login kept working -- it never touches Redis --
+ * <p>Regression test for an unreachable cache in another region: the backend
+ * and cache were provisioned in different regions, so the internal URL was
+ * unreachable. Login kept working -- it never touches Redis --
  * which made the failure look random: only the delivery lists that happened to
  * contain an {@code IN_TRANSIT} order answered 500, because that is the one
  * status for which {@code toResponse} reads the live position. The position is

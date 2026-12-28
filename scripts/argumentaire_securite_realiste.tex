@@ -32,15 +32,15 @@ Le socle attendu est l'\emph{industrialisation} (Docker, CI/CD, Cloud public), l
 \hline
 Docker &
 Deux images multi-\'etages (\texttt{backend/Dockerfile}, \texttt{frontend/Dockerfile})~; \texttt{docker-compose.yml} d\'eclare cinq services (backend, frontend, PostgreSQL/pgvector, Redis, OSRM) avec points de sant\'e et d\'emarrage ordonn\'e. &
-\texttt{docker compose up -d -{}-build} puis \texttt{docker compose ps}~: les cinq services passent \emph{healthy}. \\
+\texttt{docker compose up -d -{}-build} puis \texttt{docker compose ps}~: les sept services passent \emph{healthy}. \\
 \hline
 CI/CD &
-\texttt{.github/workflows/ci.yml}, trois t\^aches~: tests et packaging du backend, lint et build du frontend, et une t\^ache \emph{images} qui construit les deux images et y v\'erifie des propri\'et\'es r\'eelles (mod\`ele d'IA pr\'esent, refus de d\'emarrer sans cl\'e de signature, connexion \`a une vraie base, endpoint de sant\'e). &
+\texttt{.github/workflows/ci.yml}, quatre jobs~: tests et packaging du backend, lint et build du frontend, auth E2E Playwright, et un job \emph{images} qui construit les deux images et y v\'erifie des propri\'et\'es r\'eelles (mod\`ele d'IA pr\'esent, refus de d\'emarrer sans cl\'e de signature, connexion \`a une vraie base, endpoint de sant\'e). &
 La t\^ache \emph{images} \'echoue si le mod\`ele dispara\^it de l'image~: c'est elle, et non la compilation, qui prouve que la plateforme est livrable. \\
 \hline
-Cloud public &
-\texttt{render.yaml}~: blueprint Render en offre gratuite (PostgreSQL 15, Key Value, deux services web Docker, r\'egion Francfort), \emph{appliqu\'e}. \texttt{DEPLOY.md} d\'ecrit la proc\'edure et les limites de l'offre. &
-\texttt{python scripts/check\_render\_blueprint.py render.yaml} v\'erifie en CI la coh\'erence interne (chaque variable pointe vers un service d\'eclar\'e). En ligne~: \texttt{https://swiftdeliver-frontend.onrender.com} sert la plateforme, sa sant\'e renvoie \texttt{fraudModel:loaded, fraudTrees:60}, et le durcissement y est rev\'erifi\'e (d\'econnexion$\rightarrow$200, jeton r\'evoqu\'e$\rightarrow$403, 6\textsuperscript{e} \'echec$\rightarrow$429). Sch\'ema complet~: \texttt{python scripts/validate\_render\_blueprint.py render.yaml}. \\
+Auto-h\'ebergement &
+D\'eploiement auto-h\'eberg\'e par \texttt{docker compose up -d -{}-build} (PostgreSQL 15, Redis, OSRM, InfluxDB, Mosquitto TLS, backend, frontend), sans blueprint ni d\'ependance \`a un fournisseur cloud. \texttt{docs/operations/DEPLOY.md} d\'ecrit l'h\^ote unique / VPS et le reverse proxy HTTPS optionnel. &
+Aucune URL publique ni compte cloud n'est requis pour la soutenance. La sant\'e locale confirme \texttt{fraudModel:loaded, fraudTrees:120} ; les scripts de preuve et le pr\'eflight v\'erifient OSRM, les comptes d\'emo, le mod\`ele et le rejet SSE du jeton en URL. \\
 \hline
 S\'ecurit\'e standard &
 JWT HS256 dont la cl\'e \emph{n'a aucune valeur par d\'efaut} (l'application refuse de d\'emarrer sans elle)~; RBAC par pr\'efixe de route (\texttt{SecurityConfig})~; secrets uniquement en variables d'environnement (\texttt{.env} ignor\'e, \texttt{.env.example} fourni)~; mots de passe hach\'es en BCrypt~; validation Bean des entr\'ees~; r\'eponses construites en DTO, jamais l'entit\'e \texttt{User}~; d\'econnexion qui r\'evoque c\^ot\'e serveur (\texttt{tokenVersion} incr\'ement\'e, claim \texttt{tv} v\'erifi\'e \`a chaque requ\^ete)~; limitation de d\'ebit des connexions \'echou\'ees (5 par compte, 50 par adresse). &
@@ -54,7 +54,7 @@ Robustesse &
 
 \medskip
 \noindent
-\textbf{Statut du d\'eploiement public.} Le blueprint est appliqu\'e sur Render~: \texttt{https://swiftdeliver-frontend.onrender.com} sert la plateforme, et la sant\'e publique confirme le mod\`ele charg\'e dans le processus distant (\texttt{fraudModel:loaded, fraudTrees:60}). Le durcissement d'authentification y a \'et\'e rev\'erifi\'e~: d\'econnexion$\rightarrow$200, ancien jeton$\rightarrow$403, 6\textsuperscript{e} \'echec$\rightarrow$429. Limites de l'offre gratuite (base supprim\'ee apr\`es 30~jours, mise en veille) document\'ees dans \texttt{DEPLOY.md}.
+\textbf{Statut du d\'eploiement.} Le projet est \emph{auto-h\'eberg\'e} par Docker Compose~: aucune d\'ependance cloud n'est requise et la CI s'arr\^ete aux tests, builds et images conteneur. La d\'emonstration se fait sur la pile locale ; le pr\'eflight v\'erifie le mod\`ele charg\'e (120 arbres), OSRM, les comptes d\'emo et Prometheus. Les limites d'exploitation (instance unique, sauvegardes manuelles) sont document\'ees dans \texttt{docs/operations/OBSERVABILITY.md} et \texttt{DEPLOY.md}.
 
 \section{Innovation~: d\'etection de fraude par IA, coupl\'ee \`a la cybers\'ecurit\'e}
 
@@ -152,7 +152,6 @@ Toutes les valeurs cit\'ees sont r\'eimprim\'ees par un script, sur un jeu de te
   \item \texttt{python ml/train\_fraud\_model.py} --- r\'eentra\^ine et r\'e\'ecrit le mod\`ele et les 200 vecteurs de parit\'e.
   \item \texttt{cd backend \&\& ./mvnw test} --- 63 tests, dont la parit\'e Java/scikit-learn, le sceau, la r\'evocation de jeton, la limitation de d\'ebit et les erreurs de requ\^ete.
   \item \texttt{node verify\_fraud\_live.js}, \texttt{verify\_fraud\_panel.js}, \texttt{verify\_proof.js}, \texttt{verify\_auth\_hardening.js}, \texttt{verify\_pages.js}, \texttt{verify\_assign.js}, \texttt{verify\_stats.js} --- v\'erifications contre la pile en marche.
-  \item \texttt{python scripts/check\_render\_blueprint.py render.yaml} --- coh\'erence du blueprint Cloud.
 \end{itemize}
 
 \section*{Conclusion}

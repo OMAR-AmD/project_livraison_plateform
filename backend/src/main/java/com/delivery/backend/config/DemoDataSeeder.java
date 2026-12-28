@@ -35,7 +35,7 @@ import java.time.LocalDateTime;
  *
  * <p>The six demo accounts are <em>managed</em>: every boot ensures they exist
  * with the {@code DEMO_PASSWORD} password, creating or re-syncing as needed.
- * That way the password shown in the Render dashboard is always the password
+ * That way the password shown in the deployment environment/dashboard is always the password
  * that works — regenerating it can never lock the demo out. Locally the
  * variable is usually unset and the documented {@code password123} fallback
  * applies; those accounts hold demo data only and are public by design. The
