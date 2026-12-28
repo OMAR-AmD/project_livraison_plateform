@@ -90,6 +90,7 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 
 | File | What it is |
 | :--- | :--- |
+| [`jury/SwiftDeliver_Complete_Project_Dossier.pdf`](jury/SwiftDeliver_Complete_Project_Dossier.pdf) · [HTML source](jury/SwiftDeliver_Complete_Project_Dossier.html) | **55-page standalone project dossier** written for an independent AI/expert evaluation: full product, architecture, data model, API, security, AI/ML protocol + limits, measurements, operations, roadmap, API catalogue, glossary and a copy-paste evaluation prompt — no source files needed |
 | [`jury/TECHNOLOGY_DECISIONS.md`](jury/TECHNOLOGY_DECISIONS.md) | One-page technology defence: constraints, measured numbers, decision matrix, alternatives **not** benchmarked, safe jury statement |
 | [`jury/OFFLINE_DEMO.md`](jury/OFFLINE_DEMO.md) | Exam-room/offline runbook: standard coordinates, no-Nominatim booking, hotspot plan, backup-video checklist, morning preflight |
 
