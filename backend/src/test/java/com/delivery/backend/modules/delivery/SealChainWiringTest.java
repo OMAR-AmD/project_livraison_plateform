@@ -12,7 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -103,7 +102,6 @@ class SealChainWiringTest {
                 repository,
                 notifications,
                 redis,
-                mock(SimpMessagingTemplate.class),
                 new ObjectMapper(),
                 mock(TrajectoryFraudService.class),
                 mock(FraudTrailStore.class),

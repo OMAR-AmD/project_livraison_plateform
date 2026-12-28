@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { getUnreadNotificationCount } from '@/lib/api';
+import { getUnreadNotificationCount, openNotificationStream } from '@/lib/api';
 
 /* 24×24 stroke icons, kept inline so the bundle carries no icon library. */
 function makeIcon(displayName, d) {
@@ -99,18 +99,21 @@ function Logo() {
  */
 export default function Sidebar({ open = false, onOpenChange = () => {} }) {
   const { user, logout } = useAuth();
+  const role = user?.role;
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
 
   const close = () => onOpenChange(false);
 
-  // Unread count is kept live over SSE; EventSource cannot send an
-  // Authorization header, which is why the token travels as a query parameter.
+  // Unread count is kept live over SSE. The stream is opened with fetch() so
+  // the JWT stays in the Authorization header (never in the URL); it reconnects
+  // with a short delay if the connection drops or the 1-hour emitter expires.
   useEffect(() => {
-    if (user?.role !== 'CLIENT' && user?.role !== 'LIVREUR') return;
+    if (role !== 'CLIENT' && role !== 'LIVREUR') return;
 
-    let source;
     let cancelled = false;
+    let retryTimer;
+    const controller = new AbortController();
 
     const fetchCount = async () => {
       try {
@@ -123,25 +126,36 @@ export default function Sidebar({ open = false, onOpenChange = () => {} }) {
 
     fetchCount();
 
-    import('@/lib/api').then(({ getNotificationStreamUrl }) => {
+    const onNotification = () => {
+      fetchCount();
+      // Let other mounted views know their data is stale.
+      window.dispatchEvent(new Event('backendUpdated'));
+    };
+
+    const connect = async () => {
       if (cancelled) return;
-      source = new EventSource(getNotificationStreamUrl());
-      source.addEventListener('notification', () => {
-        fetchCount();
-        // Let other mounted views know their data is stale.
-        window.dispatchEvent(new Event('backendUpdated'));
-      });
-    });
+      try {
+        await openNotificationStream({ signal: controller.signal, onEvent: onNotification });
+      } catch (e) {
+        if (cancelled || e?.name === 'AbortError') return;
+        // 401/403 means the session is gone; retrying would only loop.
+        if (e?.status === 401 || e?.status === 403) return;
+      }
+      if (!cancelled) retryTimer = setTimeout(connect, 5000);
+    };
+
+    connect();
 
     const onManualUpdate = () => fetchCount();
     window.addEventListener('notificationsUpdated', onManualUpdate);
 
     return () => {
       cancelled = true;
-      source?.close();
+      controller.abort();
+      if (retryTimer) clearTimeout(retryTimer);
       window.removeEventListener('notificationsUpdated', onManualUpdate);
     };
-  }, [user]);
+  }, [role]);
 
   const items = NAV[user?.role] || NAV.CLIENT;
 

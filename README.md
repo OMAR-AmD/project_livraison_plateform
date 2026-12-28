@@ -6,7 +6,10 @@ The system uses two quite different kinds of automation. **Google OR-Tools**
 solves the multi-stop courier routing problem; a **Random Forest, trained
 offline and evaluated in-process**, scores every courier GPS broadcast for
 trajectory anomalies — a review aid, not a fraud verdict. **OSRM** supplies the
-real road network, and **SSE over Redis** carries live map tracking.
+real road network. Live positions are refreshed by short REST polling against a
+30-second Redis cache, notifications are pushed over SSE (consumed with
+`fetch()` so the JWT stays in the `Authorization` header), and courier fixes can
+also arrive over **MQTT/TLS**.
 
 ---
 
@@ -89,13 +92,16 @@ courier's capacity.
 ## 🏗️ Tech Stack
 
 ### Backend
-- **Java 17** & **Spring Boot 3.3**
+- **Java 17** & **Spring Boot 3.4.1**
 - **Google OR-Tools** (Vehicle Routing Problem AI)
-- **Server-Sent Events + Redis** (real-time notifications and live tracking)
-- **Spring WebSocket / STOMP broker** with JWT authentication on `CONNECT`
-- **Spring Security + JWT** (Stateless authentication)
-- **PostgreSQL** (Relational Database)
-- **Redis** (Cache & Message Broker)
+- **Spring Security + JWT** (stateless authentication, `tokenVersion` revocation); optional **Keycloak/OIDC** resource-server mode with browser PKCE + RP-initiated logout (`OIDC_ENABLED=true`)
+- **PostgreSQL 15 + pgvector** with **Flyway** versioned migrations; Hibernate runs in `validate` mode
+- **Redis 7** — live positions (30 s TTL), movement-score trails, handover throttles, dispatch state
+- **MQTT/TLS (Mosquitto 2)** — optional courier GPS ingestion on `ssl://…:8883` with per-courier identities and ACLs
+- **InfluxDB 2** — optional GPS time series (`GET /admin/deliveries/{id}/gps-history`)
+- **Spring Boot Actuator + Micrometer Prometheus** — metrics on a separate management port (`9090`), `X-Request-Id` correlation
+- **Spring AI + Ollama** (optional local assistant) and **SSE** notifications; live map positions use short REST polling (no WebSocket broker)
+- **JUnit 5 + Mockito** — 273 backend tests
 
 ### Frontend
 - **Next.js 14** (React 18, App Router)
@@ -157,22 +163,32 @@ warning ever stops appearing, so the regression cannot come back quietly.
 
 ## ⚙️ How to Run Locally
 
-> **One command, whole stack.** `docker-compose.yml` builds and runs all five
-> services (Postgres, Redis, OSRM, backend, frontend). Copy the environment file,
-> put a real signing key in it, and start it:
+> **One command, whole stack.** `docker-compose.yml` builds and runs all seven
+> services (Postgres, Redis, OSRM, InfluxDB, Mosquitto, backend, frontend);
+> Keycloak is an optional `keycloak` profile. Copy the environment file, put
+> real secrets in it, and start it:
 >
 > ```bash
 > cp .env.example .env          # then set JWT_SECRET_KEY (openssl rand -hex 32) AND DB_PASSWORD
-> docker compose up --build
+> docker compose up -d --build
 > ```
 >
-> Then open `http://localhost:3000`. Two things the one-liner does not hide:
-> routing still needs prepared map data for offline use (step 1 below); without
-> it, quotes and bookings automatically fall back to the public OSRM demo
-> server — slower and rate-limited, and the log says which engine priced each
-> order — while dispatch falls back to manual. And the container reaches Ollama
-> on the host through `host.docker.internal`. The numbered steps below are the
-> local-development path (Maven + npm), which needs no map data to boot.
+> Then open `http://localhost:3000`. Before a demo, run the preflight:
+>
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File scripts/demo_preflight.ps1
+> ```
+>
+> It checks Docker, `.env`, TLS material, the seven services, backend health and
+> the loaded model (120 trees), OSRM, InfluxDB, Mosquitto TLS, the frontend
+> proxy, the three demo logins, and that the SSE stream rejects `?token=` URLs.
+>
+> Two things the one-liner does not hide: routing still needs prepared map data
+> for offline use (step 1 below); without it, quotes and bookings fall back to
+> the public OSRM demo server — slower and rate-limited, and the log says which
+> engine priced each order. And the container reaches Ollama on the host through
+> `host.docker.internal`. The numbered steps below are the local-development path
+> (Maven + npm), which needs no map data to boot.
 
 ### Prerequisites
 
@@ -268,13 +284,25 @@ curl 'http://localhost:5000/route/v1/driving/-7.5898,33.5731;-7.6311,33.5891?ove
 # -> {"code":"Ok", ... "distance": 5623.2, ...}
 ```
 
-### 2. Start the Infrastructure (Database, Redis, OSRM)
-Once the map data is compiled, spin up the Docker containers from the root directory:
+### 2. Start the Stack
+Recommended path — everything in Docker (Postgres, Redis, OSRM, InfluxDB,
+Mosquitto, backend, frontend):
+
 ```bash
-docker-compose up -d
+docker compose up -d --build
+powershell -ExecutionPolicy Bypass -File scripts/demo_preflight.ps1
 ```
 
-### 3. Start the Backend
+The backend runs Flyway migrations (V1 baseline + V2 indexes) and Hibernate
+schema validation at boot. The preflight script prints
+`DEMO PREFLIGHT: ALL CHECKS PASSED` when the stack is ready.
+
+For a local Maven/npm development run instead, start just the infrastructure
+(`docker compose up -d postgres redis osrm influxdb mosquitto`), then follow
+steps 3 and 4. Mosquitto requires the local TLS material from
+`scripts/gen_mqtt_certs.ps1` (generated automatically by the preflight).
+
+### 3. Start the Backend (local development)
 The backend requires a JWT signing key. There is deliberately no default value
 committed to the repository, so generate one (any 32+ random bytes will do):
 
@@ -298,7 +326,7 @@ The same variable is required to run the tests: `mvn test`.
 
 ```powershell
 cd backend
-.\mvnw.cmd test                 # 270 tests; needs local Postgres + Redis (docker compose up -d)
+.\mvnw.cmd test                 # 273 tests; needs local Postgres + Redis (docker compose up -d postgres redis)
 ```
 
 The backend test suite runs Flyway (V1 baseline + V2 indexes on a fresh database,
@@ -317,7 +345,7 @@ node e2e/auth_smoke.js          # 15 checks: local form, PKCE S256, callback, ba
 
 The same script runs in the `frontend-e2e` CI job.
 
-### 4. Start the Frontend
+### 4. Start the Frontend (local development)
 In a new terminal, navigate to the `frontend` directory, install dependencies, and run the development server:
 ```bash
 cd frontend

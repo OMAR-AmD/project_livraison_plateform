@@ -261,9 +261,67 @@ export async function getNotifications() {
   return apiFetch('/notifications');
 }
 
-export function getNotificationStreamUrl() {
+/**
+ * Opens the SSE notification stream with fetch() instead of EventSource so the
+ * JWT travels in the Authorization header, never in the URL. EventSource
+ * cannot set headers; putting the token in ?token= would leak it into access
+ * logs, browser history and Referer headers.
+ *
+ * Resolves when the stream closes; rejects on network/auth errors. Callers
+ * abort via `signal`.
+ *
+ * @param {object}   options
+ * @param {AbortSignal} options.signal
+ * @param {(event: string) => void} options.onEvent  called for each SSE event
+ */
+export async function openNotificationStream({ signal, onEvent } = {}) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  return `${API_BASE}/notifications/stream?token=${token || ''}`;
+  if (!token) {
+    const err = new Error('Not authenticated');
+    err.status = 401;
+    throw err;
+  }
+  const res = await fetch(`${API_BASE}/notifications/stream`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'text/event-stream',
+    },
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const err = new Error(`Notification stream failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
+      let sep;
+      while ((sep = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        let event = 'message';
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) event = line.slice(6).trim();
+        }
+        if (typeof onEvent === 'function') onEvent(event);
+      }
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Reader already released/cancelled; nothing to do.
+    }
+  }
 }
 
 export async function getUnreadNotificationCount() {

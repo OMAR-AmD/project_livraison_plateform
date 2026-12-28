@@ -50,20 +50,6 @@ public class NotificationService {
         }
     }
 
-    public void sendLocationUpdate(User user, UUID deliveryId, Double latitude, Double longitude) {
-        if (user == null) return;
-        SseEmitter emitter = emitters.get(user.getId());
-        if (emitter != null) {
-            try {
-                String payload = String.format("{\"deliveryId\":\"%s\", \"latitude\":%s, \"longitude\":%s}", 
-                        deliveryId.toString(), latitude, longitude);
-                emitter.send(SseEmitter.event().name("location_update").data(payload));
-            } catch (IOException e) {
-                emitters.remove(user.getId());
-            }
-        }
-    }
-
     public List<NotificationDTO> getNotificationsForUser(User user) {
         return notificationRepository.findByUserOrderByCreatedAtDesc(user).stream()
                 .map(NotificationDTO::new)

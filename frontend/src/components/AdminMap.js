@@ -3,8 +3,6 @@ import { MapContainer, Marker, Tooltip, useMap, Polyline } from 'react-leaflet';
 import BasemapLayer from './BasemapLayer';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-// import { Client } from '@stomp/stompjs';
-// import SockJS from 'sockjs-client';
 import { adminGetCourierLocation, adminGetCourierRoute } from '@/lib/api';
 
 // Fix for default Leaflet icon paths in Next.js
@@ -142,7 +140,8 @@ export default function AdminMap({ deliveries }) {
     };
     initCouriers();
 
-    // Poll positions every 2 seconds instead of STOMP
+    // Live positions are refreshed by short REST polling against the 30 s
+    // Redis cache; there is no WebSocket broker.
     const pollInterval = setInterval(() => {
       activeDeliveries.forEach(async (d) => {
         if (!d.courierEmail) return;

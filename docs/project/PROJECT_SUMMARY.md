@@ -4,7 +4,7 @@
 
 ### Update (Dec 2026) — production-hardening pass
 
-Since the summary above: **270 backend tests** (0 failures) and a Playwright
+Since the summary above: **273 backend tests** (0 failures) and a Playwright
 frontend auth E2E job in CI (15 checks, network mocked: local login form,
 PKCE `S256` challenge/state, callback exchange, tampered-state refusal). Local
 stack hardening verified live: Mosquitto is TLS-only on 8883 with a generated
@@ -19,11 +19,18 @@ both an existing and a fresh database; `DeliveryService` reduced from 17 to 11
 dependencies by extracting `CourierTrackingService`.
 
 Still open (honest): **0/150 real field runs** (pilot needed for #5), the full
-concurrent `PATCH /location` + WebSocket fan-out write path is not load-tested
-(Influx ingestion is), the backend is still a single instance (in-memory
-trajectory state, login limiter, simple WebSocket broker), the Keycloak SPA has
-no silent refresh-token renewal, and migrations have no down scripts (forward
-fix + backup). Details: `docs/operations/{OBSERVABILITY,MIGRATIONS,LOAD_TEST,KEYCLOAK}.md`
-and `docs/architecture/MQTT_TOPICS.md`.
+concurrent `PATCH /location` + live-map polling / SSE notification load path is
+not load-tested (Influx ingestion and read paths are), the backend is still a
+single instance (in-memory trajectory state, in-memory SSE emitters, login
+limiter), the Keycloak SPA has no silent refresh-token renewal, and migrations
+have no down scripts (forward fix + backup). Details:
+`docs/operations/{OBSERVABILITY,MIGRATIONS,LOAD_TEST,KEYCLOAK}.md` and
+`docs/architecture/MQTT_TOPICS.md`.
+
+Second hardening pass (Dec 28): the SSE stream now authenticates only through
+the `Authorization` header (fetch stream in the sidebar; `?token=` rejected by
+`JwtAuthenticationFilter`), the unused unauthenticated STOMP/WebSocket stack was
+removed (live map = REST polling, notifications = SSE), and
+`scripts/demo_preflight.ps1` verifies the whole local demo stack in one command.
 
 What's left follows the roadmap: **Nov (harden)** is closed — the handover throttle moved to shared Redis counters (atomic INCR+EXPIRE) with a lockout audit log and a PIT mutation pass (53/54 mutants killed), and seals are chained with `verifyChain` (locked head, tombstoned deletions, live 13/13 demo, proof-service PIT 92/92). In **Dec (prove on real data)**: rotating QR codes and a chain-head anchor (which closes the known tail-deletion gap), passive collection of 150 labelled runs, retraining v2 with a noisy re-evaluation, per-courier UEBA, and a load test + VPS decision. In **Jan (freeze)**: the final video and rehearsals. Known gaps: payment is simulated (no real PSP), the RAG chat is unavailable on the public cloud (it needs a local Ollama), demo accounts are public by design (locally `password123`; on Render a generated `DEMO_PASSWORD` from the dashboard), and the free tier sleeps with 30-day Postgres and rate-limited OSRM/Nominatim.

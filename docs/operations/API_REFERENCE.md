@@ -225,8 +225,10 @@ Advances an assigned delivery. Valid targets: `ASSIGNED`, `IN_TRANSIT`,
 
 ### `PATCH /courier/deliveries/{id}/location`
 Broadcasts the courier's position for one delivery. Requires the delivery to be
-assigned to the caller and `IN_TRANSIT`. Writes to Redis with a 30-second TTL
-and pushes to the STOMP topic `/topic/colis/{id}`.
+assigned to the caller and `IN_TRANSIT`. Writes the latest position to Redis
+with a 30-second TTL (read by the REST location endpoints via short polling),
+scores the fix with the in-process trajectory model, and optionally records it
+in InfluxDB.
 
 * **Body**: `{ "latitude": 33.5731, "longitude": -7.5898, "source": "FIELD" }`
   `source` is optional and defaults to `FIELD`; the dashboard simulator sends
@@ -467,8 +469,9 @@ Accounts with the `LIVREUR` role.
 ---
 
 ## 🔔 Notifications
-*Require `Authorization: Bearer <token>`. `EventSource` cannot set headers, so
-the SSE stream also accepts the token as a `?token=` query parameter.*
+*Require `Authorization: Bearer <token>`. The SSE stream is consumed with
+`fetch()` so the JWT stays in the `Authorization` header; query-string tokens
+(`?token=`) are rejected.*
 
 | Method | Path | Purpose |
 | :--- | :--- | :--- |

@@ -71,11 +71,12 @@ in-process and block naive horizontal scaling:
 1. `TrajectoryFraudService.RunState` (per-delivery last position, stall timer,
    consecutive flags) — needed across broadcasts; would move to Redis or a
    sticky-session load balancer.
-2. `SimpMessagingTemplate` simple broker (WebSocket map fan-out) — would need a
-   STOMP relay (RabbitMQ) to share across instances.
+2. `NotificationService` SSE emitters (one in-memory stream per connected user;
+   there is no WebSocket broker) — multiple instances would need a shared
+   pub/sub relay or sticky sessions for the notification stream.
 3. Login rate-limit window is per-process (handover-code counters are already
    shared in Redis).
 
 JWT is stateless, Postgres/Redis/Influx/Mosquitto are shared services, so a
-follow-up can move (1) and (3) to Redis and add a STOMP relay for (2). Until
+follow-up can move (1) and (3) to Redis and put (2) behind a shared relay. Until
 then: one instance, with the load numbers in `LOAD_TEST.md` as the baseline.

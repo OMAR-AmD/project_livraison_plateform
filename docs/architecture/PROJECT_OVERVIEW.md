@@ -77,9 +77,8 @@ deployment for a third-party router).
 | Maps | Leaflet / react-leaflet | 1.9.4 / 4.2.1 |
 | Data | PostgreSQL + pgvector, Redis | pg15, Redis 7 |
 
-> **Note on versions.** `README.md` still says "Spring Boot 3.3"; `pom.xml` is the
-> authority and pins **3.4.1**. Java source/target is **17** even though a modern
-> JDK (e.g. 21) can build it.
+> **Note on versions.** `README.md` and `pom.xml` both pin **Spring Boot 3.4.1**
+> (Java source/target is **17**; a modern JDK such as 21 also builds it).
 
 ---
 
@@ -150,7 +149,9 @@ There is a ready-made **demo dataset** (seed accounts, password `password123`):
 
 **Backend**
 - Java 17, Spring Boot 3.4.1, Spring Web, Spring Security, Spring Data JPA,
-  Spring Validation, Spring WebSocket (STOMP), Spring Data Redis.
+  Spring Validation, Spring Data Redis, Spring Boot Actuator + Micrometer.
+  Live map positions use short REST polling; notifications use SSE; there is no
+  WebSocket/STOMP broker.
 - **Google OR-Tools** — the vehicle-routing problem (VRP) solver.
 - **Spring AI + Ollama** — RAG assistant (chat + embeddings) with a pgvector
   store.
@@ -162,12 +163,14 @@ There is a ready-made **demo dataset** (seed accounts, password `password123`):
 - **Tailwind CSS** with a custom dark token system.
 - **Leaflet / react-leaflet** for maps; OpenStreetMap raster tiles, darkened at
   the CSS layer so no keyed tile service is required.
-- `@stomp/stompjs` + `sockjs-client` for WebSocket live updates.
+- Live positions use short REST polling against the 30-second Redis cache;
+  notifications use an SSE stream consumed with `fetch()` (Bearer header).
 - `qrcode.react` for the handover QR.
 
 **Infrastructure**
-- **Docker / Docker Compose** — five services: `postgres`, `redis`, `osrm`,
-  `backend`, `frontend`.
+- **Docker / Docker Compose** — seven default services: `postgres`, `redis`,
+  `osrm`, `influxdb`, `mosquitto`, `backend`, `frontend` (+ optional `keycloak`
+  profile).
 - **OSRM** — self-hosted road routing (compiled from a Geofabrik extract).
 
 ---
@@ -189,7 +192,7 @@ There is a ready-made **demo dataset** (seed accounts, password `password123`):
         │                route optimization, proof-of-delivery      │
         │  notification/ SSE fan-out per connected user             │
         │  ai/           trajectory integrity detector  +  RAG assistant│
-        │  config/       security, JWT filter, Redis, WebSocket     │
+        │  config/       security, JWT filter, Redis, Actuator     │
         └───────┬───────────────┬───────────────┬──────────────────┘
                 │               │               │
           PostgreSQL         Redis            OSRM            Ollama (host)
@@ -226,7 +229,7 @@ plateforme-livraison/
 │   │   │   ├── notification/     SSE notifications
 │   │   │   └── ai/               trajectory integrity detector + RAG assistant
 │   │   ├── config/               SecurityConfig, JwtAuthenticationFilter,
-│   │   │                         RedisConfig, WebSocketConfig, HealthController,
+│   │   │                         RedisConfig, HealthController,
 │   │   │                         DemoDataSeeder
 │   │   └── exception/            GlobalExceptionHandler, ErrorResponse
 │   ├── src/main/resources/
@@ -345,9 +348,9 @@ delivery counter and returns `429` + `Retry-After` when exceeded.
 
 `NotificationService` keeps an `SseEmitter` per connected user and pushes on
 state changes. `NotificationController` exposes the stream plus read/unread
-endpoints. Because `EventSource` cannot set an `Authorization` header, the stream
-also accepts the JWT as a `?token=` query parameter — the one place a token
-travels in a URL.
+endpoints. The stream requires the normal `Authorization: Bearer` header (no
+`?token=` URL parameter): the sidebar consumes it with `fetch()` and reads the
+SSE events from the response stream, so the token never appears in a URL.
 
 ### 7.4 `modules/ai/` — trajectory integrity + assistant
 
@@ -386,10 +389,11 @@ with a stale one).
 
 ### 7.5 `config/` and `exception/`
 
-`config/SecurityConfig` (role-scoped paths), `JwtAuthenticationFilter`,
+`config/SecurityConfig` (role-scoped paths), `JwtAuthenticationFilter` (reads
+the JWT from the `Authorization: Bearer` header only),
 `ApplicationConfig` (password encoder, `UserDetailsService`), `RedisConfig`,
-`WebSocketConfig` + `WebSocketAuthInterceptor` (JWT on the STOMP `CONNECT`
-frame), and `HealthController` — the one public 2xx path (`/api/v1/health`),
+`ManagementSecurityConfig` (Actuator namespace on the management port), and
+`HealthController` — the one public 2xx path (`/api/v1/health`),
 which reports how many trees the fraud model actually loaded. A 200 that no
 longer carried that field would mean traffic was reaching an instance with no
 detector.
@@ -503,18 +507,19 @@ panel).
 
 ### 10.1 Trajectory anomaly detection (the graded innovation)
 
-**What it is.** A supervised **Random Forest** (60 trees) that scores every
-courier GPS broadcast, turning raw movement into a per-fix risk score and a
-per-run decision, surfaced to the dispatcher as a review badge. It is
-**decision-support only**: it surfaces a candidate for human review and never
-punishes automatically.
+**What it is.** A supervised **Random Forest** (120 trees, model v2, threshold
+0.775) that scores every courier GPS broadcast, turning raw movement into a
+per-fix risk score and a per-run decision, surfaced to the dispatcher as a
+review badge. It is **decision-support only**: it surfaces a candidate for
+human review and never punishes automatically.
 
 **Pipeline.**
 
 ```
 ml/train_fraud_model.py            (Python, offline)
-    └─ synthetic plausible/impossible trajectories
-    └─ Random Forest, 60 trees
+    └─ OSRM road runs + injected anomalies (domain-randomised GPS noise,
+       leak-free run-level split)
+    └─ Random Forest, 120 trees, threshold 0.775
     └─ exported  ─► backend/src/main/resources/trajectory_fraud_rf.json.gz
                                    │
 TrajectoryFraudModel               (loaded once at Spring startup; refuses to
@@ -532,30 +537,29 @@ score ≥ 0.97**. The rule lives in exactly one class, `RunRule`, so the live al
 (`TrajectoryFraudService`) and the dashboard badge (`FraudTrailStore.flagged()`)
 cannot drift apart.
 
-**Numbers (all from `ml/noisy_eval_report.json` and the report's run-rule
-study; synthetic labels — pipeline validation, not field performance).**
+**Numbers (model v2; full report in `ml/MODEL_V2.md`; synthetic labels —
+pipeline validation, not field performance).**
 
 | Metric | Value |
 | :--- | :--- |
-| Shipped model | 60 trees, threshold **0.82** |
+| Shipped model (v2) | 120 trees, threshold **0.775**, `synthetic=true` |
 | Java↔Python parity | worst diff **2.2e-16** (pinned by `TrajectoryFraudModelTest`) |
-| Broadcast precision / recall | **0.636 / 0.443** at **1.10% false alarms** (inside the 2% budget) |
-| Teleport caught | **100%** (40 cases) vs ~10% for a speed rule |
-| Sprint | **79.5%** (200) |
-| Drift-then-vanish (a.k.a. stall-then-vanish) | **59.7%** (409) |
-| Loop (unseen circling pattern) | **0.28%** (354) — the honest blind spot |
-| Run rule | `k=3` OR single fix ≥ 0.97 |
-| Honest-run false alarms | 29/400 = **7.25%** (95% CI ≈ 5–10%) |
-| Fraud-run recall | 71/98 = **72%** (teleport 23/25, sprint 23/25, drift-then-vanish 24/25, loop 1/23) |
+| External noisy holdout (218 OSRM runs) | precision **0.647** / recall **0.530** / F1 **0.583** |
+| 95% cluster-bootstrap CI (v2) | precision [0.593, 0.701], recall [0.484, 0.579], F1 [0.543, 0.622] |
+| Teleport / sprint / drift-then-vanish | **100%** / **73.5%** / **55.0%** per-fix recall |
+| Loop (v2 retrained) | **33.9%** per-fix recall (up from 0.3%; still weakest) |
+| Run rule | `k=3` consecutive flagged fixes OR single fix ≥ 0.97 |
+| Run-rule TPR / FPR | **80/98 = 81.6%** / **38/400 = 9.5%** |
+| Base rate (algebra, not a field result) | **8.0%** precision at 1% prevalence, **31.1%** at 5%, **68.2%** at 20% |
 
-**The honest blind spot — and the plan.** The loop/circling pattern is nearly
-blind (0.28% per-fix, 1/23 runs) because every trajectory is synthetic and a
-loop's signature (long path, little net progress) is averaged away by per-step
-features never tuned against a real loop. This is a **data problem**, stated
-openly and bounded by the run-rule toggle. The five-step field-retraining plan
-(collect anonymised feature rows, label from the existing dispute workflow, add
-loop-specific features, retrain behind the same 2% gate, keep rollback to one
-config flip) is in `SWIFTDELIVER_REPORT.md` §6.
+**The honest limit — and the plan.** All training and evaluation trajectories
+are synthetic: OSRM gives the road geometry, but honest behaviour and anomaly
+patterns come from our generator. The noisy holdout uses independent seeds and
+heavier noise, not independent field data; loop detection remains the weakest
+pattern. The base rate shows why the model is triage for human review, never an
+automatic verdict. **0/150 real field runs** exist; the opt-in collection
+protocol, consent, retention and label workflow are implemented and documented in
+`docs/operations/FIELD_COLLECTION.md` and `SWIFTDELIVER_REPORT.md` §6.
 
 **Explainability.** The admin modal draws the **per-fix score curve**, states the
 **threshold** the decisions were taken against, and says on screen that the score
@@ -563,13 +567,10 @@ config flip) is in `SWIFTDELIVER_REPORT.md` §6.
 operator cannot read a score as a verdict.
 
 **Why a Random Forest, and not the obvious alternatives.** An Isolation Forest
-(unsupervised) was built, measured and **rejected** — see
-`ml/supervised_vs_unsupervised.py`. At a 2% false-positive rate the supervised RF
-scores roughly 0.78/0.896 (precision/recall) vs 0.585/0.358 for the speed-rule
-baseline; the unsupervised variant did not beat it. Those 0.78/0.896 figures are
-the **training holdout** and are optimistic: the 0.82 threshold was selected on
-the same set, and the training set includes fraud rows from it. The defensible
-number is the noisy holdout at fixed threshold: **0.636/0.443**.
+(unsupervised) was built, measured and **rejected** — it collapsed on the OSRM
+holdout. The road-trained v2 RF reaches **0.647 / 0.530 / 0.583** on the noisy
+holdout at the fixed threshold 0.775 (v1: 0.636 / 0.443 / 0.522); training
+holdout figures are optimistic and not used as the defensible number.
 
 ### 10.2 RAG assistant (convenience feature)
 
@@ -630,14 +631,15 @@ looser because a shared address makes innocent users share it.
 ## 12. Real-time tracking and notifications
 
 - **Live positions (courier → client).** While `IN_TRANSIT`, the browser posts to
-  `PATCH /courier/deliveries/{id}/location`. The backend writes
-  `livreur:position:{id}` to **Redis with a 30-second TTL** and pushes to the
-  STOMP topic `/topic/colis/{id}`.
+  `PATCH /courier/deliveries/{id}/location` (or the backend ingests the same fix
+  over MQTT/TLS). The backend writes `livreur:position:{id}` to **Redis with a
+  30-second TTL**. The client map polls the REST location endpoint every couple
+  of seconds; there is no WebSocket/STOMP broker.
 - **The TTL is the signal.** Once the key expires the client is told tracking
   stopped ("Signal lost") — a stale marker can never be presented as live.
 - **Notifications (server → user).** `NotificationService` keeps an `SseEmitter`
-  per user; `GET /notifications/stream` is the SSE stream (also accepts the JWT
-  as `?token=` because `EventSource` cannot set headers).
+  per user; `GET /notifications/stream` requires `Authorization: Bearer` and is
+  consumed by the sidebar with `fetch()` + `ReadableStream` (no token in URL).
 - **GPS modes.** Auto-detected: real GPS in a secure context (HTTPS or
   localhost) on a phone; deterministic route simulation otherwise. A header
   toggle overrides either way. A best-effort **Screen Wake Lock** prevents a
@@ -683,8 +685,10 @@ fixed point.
 ## 14. Deployment and CI/CD
 
 ### Local (Docker Compose)
-`docker compose up --build` runs all five services. Two things it does not hide:
-routing still needs prepared map data (`scripts/prepare-osrm.sh`, one-time,
+`docker compose up --build` runs all seven default services (Postgres, Redis,
+OSRM, InfluxDB, Mosquitto, backend, frontend; Keycloak is an optional profile).
+Two things it does not hide: routing still needs prepared map data
+(`scripts/prepare-osrm.sh`, one-time,
 ~20–60 min, ~1.7 GB), and the backend reaches Ollama on the host via
 `host.docker.internal`. The numbered Maven + npm path in `README.md` needs no map
 data to boot.
@@ -786,7 +790,7 @@ the JVM reads. Nothing here runs at request time.
 
 | Script | Purpose |
 | :--- | :--- |
-| `train_fraud_model.py` | Trains the shipped Random Forest (60 trees) and exports the gzipped JSON |
+| `train_fraud_model.py` | Trains the shipped Random Forest v2 (120 trees, threshold 0.775) and exports the gzipped JSON |
 | `train_trajectory_anomaly.py` | The unsupervised experiment (Isolation Forest) — measured, rejected |
 | `evaluate_noisy.py` | The noisy-holdout evaluation (OSRM roads, 10 m GPS noise, unseen loop) → `noisy_eval_report.json` |
 | `measure_or_clause.py` | The shipped run rule (`k=3` OR `≥0.97`), matching the Java `RunRule` |
@@ -965,7 +969,8 @@ Running the suites against an already-warm stack exposed two latent fragilities
 - **pgvector** — Postgres extension storing vector embeddings (FAQ retrieval).
 - **RAG** — Retrieval-Augmented Generation; retrieve context, then generate.
 - **SSE** — Server-Sent Events; one-way live push (notifications).
-- **STOMP** — a messaging protocol over WebSocket (live map topic).
+- **Short polling** — the live map refreshes REST location endpoints every
+  couple of seconds; there is no WebSocket/STOMP broker.
 - **HMAC** — keyed hash; here it seals a proof of delivery that only the server
   can produce.
 - **tokenVersion (`tv`)** — per-account counter that makes logout revoke tokens.

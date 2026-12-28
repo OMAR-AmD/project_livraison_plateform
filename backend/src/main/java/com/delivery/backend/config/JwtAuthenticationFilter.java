@@ -41,19 +41,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         
         String authHeader = request.getHeader("Authorization");
-        String tokenParam = request.getParameter("token");
-        final String jwt;
-        final String userEmail;
-
-        // 1. Check if the token is in the header or in the query parameter (for SSE)
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            jwt = authHeader.substring(7);
-        } else if (tokenParam != null && !tokenParam.isEmpty()) {
-            jwt = tokenParam;
-        } else {
-            filterChain.doFilter(request, response); // Pass it down the chain
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            // Only the Authorization header is accepted. A JWT in the query
+            // string (?token=) would leak through access logs, browser history
+            // and Referer headers; the SSE stream is consumed with fetch() and
+            // an Authorization header instead of EventSource.
+            filterChain.doFilter(request, response);
             return;
         }
+        final String jwt = authHeader.substring(7);
+        final String userEmail;
 
         try {
             userEmail = jwtService.extractUsername(jwt);

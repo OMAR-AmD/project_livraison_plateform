@@ -24,7 +24,7 @@ Docker (from the repository root): `docker compose up -d --build backend`.
 | `src/main/java/com/delivery/backend/modules/ai/` | Trajectory integrity model/service/rule + RAG assistant |
 | `src/main/java/com/delivery/backend/modules/field/` | Opt-in #5a field collection (disabled by default) |
 | `src/main/java/com/delivery/backend/modules/notification/` | SSE notifications |
-| `src/main/java/com/delivery/backend/config/` | Security, Redis, WebSocket, health, demo seeder |
+| `src/main/java/com/delivery/backend/config/` | Security, Redis, Actuator, health, demo seeder |
 | `src/main/java/com/delivery/backend/exception/` | Global error handling |
 | `src/main/resources/application.yml` | Configuration (env-driven; no default secrets) |
 | `src/main/resources/faq.txt` | RAG corpus |

@@ -17,15 +17,15 @@ const PILLARS = [
     points: ['Road distance, not straight line', 'Quote then capture', 'Revenue on paid orders only'],
   },
   {
-    title: 'Fully self-hosted',
-    body: 'Routing, embeddings and the language model all run on your own hardware. The platform keeps working with no outbound internet connection.',
-    points: ['Self-hosted OSRM', 'Local LLM via Ollama', 'pgvector retrieval'],
+    title: 'Local-first core',
+    body: 'Routing, the integrity model and the optional assistant run on your own machine. Only the basemap tiles and address search call the public internet, and both can be self-hosted.',
+    points: ['Self-hosted OSRM', 'In-process integrity model', 'Optional local LLM via Ollama'],
   },
 ];
 
 const CAPABILITIES = [
   ['Route optimisation', 'Multi-stop rounds solved against a live travel-time matrix, not straight-line guesses.'],
-  ['Live courier tracking', 'Positions stream over WebSocket and expire from cache, so a stale marker can never be shown as live.'],
+  ['Live courier tracking', 'Positions refresh every couple of seconds from a short-lived cache, so a stale marker can never be shown as live.'],
   ['Local RAG assistant', 'A local model answers customer questions grounded in the FAQ and live order state.'],
   ['Order cancellation by agent', 'The assistant can cancel an order, but only ever the requesting customer’s own, and only while it is still pending.'],
   ['Live operations map', 'Every active delivery on one map, with the optimised sequence the driver will actually follow.'],

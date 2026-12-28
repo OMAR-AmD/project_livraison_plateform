@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
@@ -24,11 +23,12 @@ import java.util.concurrent.TimeUnit;
  * independently.
  *
  * <p>Pipeline for one fix: validate courier assignment + IN_TRANSIT status,
- * write the short-lived latest position in Redis, append the coordinate
- * breadcrumb for route deviation, fan out on the WebSocket topic, score with
- * the in-process trajectory model (persisting the score trail and alerting),
- * then record the fix in InfluxDB when enabled. Each side channel is
- * best-effort; losing a coordinate/alert must not lose the broadcast.
+ * write the short-lived latest position in Redis (read back by the REST
+ * polling endpoints), append the coordinate breadcrumb for route deviation,
+ * score with the in-process trajectory model (persisting the score trail and
+ * alerting), then record the fix in InfluxDB when enabled. Each side channel
+ * is best-effort; losing a coordinate/alert must not lose the latest
+ * position.
  */
 @Service
 public class CourierTrackingService {
@@ -38,7 +38,6 @@ public class CourierTrackingService {
     private final DeliveryRepository deliveryRepository;
     private final NotificationService notificationService;
     private final RedisTemplate<String, String> redisTemplate;
-    private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
     private final TrajectoryFraudService trajectoryFraudService;
     private final FraudTrailStore fraudTrailStore;
@@ -49,7 +48,6 @@ public class CourierTrackingService {
             DeliveryRepository deliveryRepository,
             NotificationService notificationService,
             RedisTemplate<String, String> redisTemplate,
-            SimpMessagingTemplate messagingTemplate,
             ObjectMapper objectMapper,
             TrajectoryFraudService trajectoryFraudService,
             FraudTrailStore fraudTrailStore,
@@ -58,7 +56,6 @@ public class CourierTrackingService {
         this.deliveryRepository = deliveryRepository;
         this.notificationService = notificationService;
         this.redisTemplate = redisTemplate;
-        this.messagingTemplate = messagingTemplate;
         this.objectMapper = objectMapper;
         this.trajectoryFraudService = trajectoryFraudService;
         this.fraudTrailStore = fraudTrailStore;
@@ -100,14 +97,12 @@ public class CourierTrackingService {
             routeBreadcrumbStore.record(deliveryId, latitude, longitude, System.currentTimeMillis(), source);
         }
 
-        messagingTemplate.convertAndSend("/topic/colis/" + deliveryId,
-            new LocationUpdateRequest(latitude, longitude));
-
-        // AI fraud detection. Runs after the position is published so a detection
-        // problem can never block a courier's broadcast -- losing a coordinate is
-        // a worse failure than losing an alert, and the two must not share a fate.
-        // The verdict is returned so the controller can persist the exact
-        // features that were scored for the opt-in field dataset (#5a).
+        // AI fraud detection. Runs after the latest position is stored so a
+        // detection problem can never block a courier's broadcast -- losing a
+        // coordinate is a worse failure than losing an alert, and the two must
+        // not share a fate. The verdict is returned so the controller can
+        // persist the exact features that were scored for the opt-in field
+        // dataset (#5a).
         TrajectoryFraudService.Verdict verdict = null;
         try {
             verdict = scoreForFraud(delivery, latitude, longitude, courier);

@@ -1,8 +1,8 @@
 # SwiftDeliver — demo runbook
 
-> **Model v2 (2026-12-13):** the model now ships with threshold **0.775** and is
-> trained on OSRM roads with a leak-free run-level split. Model numbers later in
-> this file are v1; see `ml/MODEL_V2.md`.
+> **Current model v2 (2026-12-13):** 120 trees, threshold **0.775**, trained on
+> OSRM roads with a leak-free run-level split. The numbers in this runbook are
+> the v2 figures; the full report is `ml/MODEL_V2.md` (v1 audits are historical).
 
 A solo demo that fits in about ten minutes. Every duration below was measured on
 the local stack during a full rehearsal, not estimated. The ordering is the one
@@ -21,8 +21,9 @@ on first boot and hold demo data only.
 
 | Check | Command / action | Expected |
 | :--- | :--- | :--- |
-| Stack up | `docker compose up -d` | 5 containers; `docker ps` all healthy |
-| Backend AI loaded | `curl http://localhost:8080/api/v1/health` | `"fraudModel":"loaded","fraudTrees":60` |
+| Preflight | `powershell -ExecutionPolicy Bypass -File scripts/demo_preflight.ps1` | ends with `DEMO PREFLIGHT: ALL CHECKS PASSED` |
+| Stack up | `docker compose up -d` | 7 services; `docker ps` all healthy |
+| Backend AI loaded | `curl http://localhost:8080/api/v1/health` | `"fraudModel":"loaded","fraudTrees":120` |
 | OSRM up | `curl "http://localhost:5000/route/v1/driving/-7.6311,33.5891;-7.5898,33.5731?overview=false"` | `"code":"Ok"` |
 | Frontend | open `http://localhost:3000/login` | login page |
 | **Warm the assistant** | send one question in the client chat | first answer 20–40 s (loads the model); it is then warm for ~5 min |
@@ -44,11 +45,11 @@ node rehearse_demo.js
 ## 1. Cloud + CI/CD (~2 min, no login)
 
 1. GitHub → **Actions**: show the latest run green — jobs *Backend*,
-   *Frontend*, *Container images*.
+   *Frontend*, *Frontend auth E2E*, *Container images*.
 2. Open the deployed frontend: `https://swiftdeliver-frontend.onrender.com`.
 3. Backend health (through the app's real path):
    `https://swiftdeliver-frontend.onrender.com/api/v1/health` →
-   `"fraudModel":"loaded","fraudTrees":60`.
+   `"fraudModel":"loaded","fraudTrees":120`.
 
 Talking point: the same commit is what CI built, what Docker runs, and what is
 deployed — two web services, `autoDeployTrigger: checksPass`.
@@ -215,16 +216,23 @@ two verdicts disagree on one delivery and that only the fraudulent run trips the
 badge's run rule).
 
 Talking point: offline Python Random Forest → gzipped JSON → live Java scoring;
-60 trees, threshold 0.82; Isolation Forest was built, measured and **rejected**.
-At 2 % false-positive rate RF scores 0.78/0.896 vs 0.585/0.358 for the speed
-rule. The alert fires on a **run** (k=3 flagged fixes in a row, or one fix
+120 trees, threshold 0.775; Isolation Forest was built, measured and **rejected**.
+The alert fires on a **run** (k=3 flagged fixes in a row, or one fix
 ≥ 0.97), so a single blip does not accuse anyone — the same rule drives the live
 alert and the badge.
 
-Those 0.78/0.896 figures are the **training holdout** and are optimistic: the
-0.82 threshold was selected on the same set, and the training set includes fraud
-rows from it. The defensible number is the noisy holdout at the fixed threshold:
-**0.636/0.443** (see `docs/ai/AI_AUDIT_RUNBOOK.md`).
+On the **external noisy holdout** (218 OSRM runs, independent seeds, heavier
+noise than training), v2 reaches precision **0.647** / recall **0.530** / F1
+**0.583** (95% cluster-bootstrap CI on F1: 0.543–0.622), versus v1
+0.636 / 0.443 / 0.522. Under the shipped run rule, TPR is **80/98 (81.6%)** and
+FPR **38/400 (9.5%)**. These labels are synthetic — the generator is shared, so
+this is an independent seed check, not field validation.
+
+Base-rate algebra (`ml/base_rate_report.json`): at 1% prevalence run-level
+precision is **8.0%** (~11.5 false positives per true positive), at 5% **31.1%**,
+at 20% **68.2%**. This is why the system is a human-review triage signal, never
+an automatic fraud verdict; the 150-run field pilot is still 0/150
+(see `docs/operations/FIELD_COLLECTION.md`).
 
 ---
 
@@ -277,8 +285,9 @@ it runs `verify_auth_hardening.js` and `verify_proof.js`, books a fresh order by
 driving the real booking UI, starts the courier simulation, watches the client
 map go Live, runs `verify_fraud_panel.js` with `KEEP=1`, checks the admin panel
 tags and the score-curve modal, then asks the assistant a question. It cleans up
-its own orders at the end and prints a per-phase timeline. Latest run: **14/14
-checks, 105.6 s total**.
+its own orders at the end and prints a per-phase timeline. Last recorded run:
+**14/14 checks, ~106 s total** (re-run `node rehearse_demo.js` on the current
+stack before the exam — timings vary by machine and routing latency).
 
 ---
 

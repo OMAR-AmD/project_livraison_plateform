@@ -59,10 +59,9 @@ cadence (one fix per courier every few seconds).
 
 **What it does not prove:** this is a direct InfluxDB ingestion probe, not a
 concurrent end-to-end `PATCH …/location` benchmark. The full broadcast path adds
-JWT auth, Redis latest-position write, trajectory model scoring, WebSocket
-fan-out and the HTTP round trip; it was verified functionally (API + MQTT/TLS
-fixes appear in `/gps-history` and Redis trail) but not saturated under
-concurrent writes.
+JWT auth, Redis latest-position write, trajectory model scoring and the HTTP
+round trip; it was verified functionally (API + MQTT/TLS fixes appear in
+`/gps-history` and Redis trail) but not saturated under concurrent writes.
 
 ## What this does and does not prove
 
@@ -72,10 +71,10 @@ concurrent writes.
 - **Covered (write probe):** concurrent InfluxDB line-protocol ingestion as
   above.
 - **Not covered yet:** concurrent GPS broadcast write path (`PATCH …/location`
-  through auth + Redis + in-process scoring + WebSocket + Influx in one request),
-  WebSocket fan-out to map viewers, SSE notification streams, OSRM route calls,
-  sustained JVM heap/soak behaviour, and disk growth over time. The read probe
-  is a read-path baseline, deliberately non-destructive against demo data.
+  through auth + Redis + in-process scoring + Influx in one request), live-map
+  REST polling under load, SSE notification fan-out, OSRM route calls, sustained
+  JVM heap/soak behaviour, and disk growth over time. The read probe is a
+  read-path baseline, deliberately non-destructive against demo data.
 - Loopback latency is lower than a real network round-trip from a browser.
 
 ## VPS decision
@@ -101,8 +100,8 @@ data) onto a second box or managed Postgres so a JVM restart never risks
 writes. The read-path probe and the Influx write probe now give baselines for
 the API read tier and the time-series store — the backend is far from being the
 bottleneck at pilot scale; the full concurrent broadcast path (auth + Redis +
-scoring + WebSocket + Influx in one request) still needs a write load test
-before sizing a real pilot.
+scoring + Influx in one request) still needs a write load test before sizing a
+real pilot.
 
 ## Next measurements (when the write path matters)
 
@@ -111,5 +110,6 @@ before sizing a real pilot.
   broadcast, JVM heap (model scoring is in-process), Redis memory and Influx
   write latency. Direct Influx ingestion is measured above; this closed-loop
   probe is the remaining piece.
-- Measure WebSocket fan-out: M simultaneous viewers on one delivery's map.
+- Measure live-map REST polling and SSE notification fan-out: M simultaneous
+  viewers on one delivery.
 - Re-run behind Render/VPS with a real network round-trip, not loopback.

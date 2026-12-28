@@ -253,10 +253,19 @@ async function main() {
     check('another client cannot track a delivery by its id (IDOR)',
       !stolen.ok && (stolen.status === 400 || stolen.status === 403 || stolen.status === 404),
       `status ${stolen.status} ${stolen.body?.message || ''}`);
+    // Non-revelation: an existing delivery owned by someone else must produce
+    // the exact same answer as an unknown UUID. ABAC denies both before the
+    // service with the same 403 envelope, so the endpoint is not an existence
+    // oracle (or the service returns its honest 404 / "Delivery not found").
+    const unknown = await api(
+      '/client/deliveries/00000000-0000-4000-8000-000000000000/location', client2);
+    const honestNotFound = stolen.status === 404
+      || /Delivery not found/.test(stolen.body?.message || '');
+    const indistinguishable = unknown.status === stolen.status
+      && (unknown.body?.message || '') === (stolen.body?.message || '');
     check('the IDOR refusal does not reveal that the delivery exists',
-      stolen.status === 404
-        || /Delivery not found/.test(stolen.body?.message || ''),
-      stolen.body?.message || `status ${stolen.status}`);
+      honestNotFound || indistinguishable,
+      `existing-other ${stolen.status} / unknown ${unknown.status} (same envelope: ${indistinguishable})`);
 
     const ownLocation = await api(`/client/deliveries/${d}/location`, client1);
     check('the owning client can still track their own delivery',

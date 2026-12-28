@@ -25,7 +25,7 @@ Both paths were exercised locally:
   `Migrating schema "public" to version "1 - baseline schema"`, then version 2,
   Hibernate validation passed, context test green.
 - CI uses a fresh pgvector service container on every run: V1 + V2 apply before
-  the 270-test backend suite.
+  the 273-test backend suite.
 
 ## Adding a migration
 

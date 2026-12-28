@@ -84,8 +84,8 @@ Controllers are split per role; all business logic lives in `DeliveryService`.
 ### 2.3 `modules/notification/` — real-time messaging
 `NotificationService` maintains an `SseEmitter` per connected user and pushes on
 state changes. `NotificationController` exposes the SSE stream plus read/unread
-endpoints. `EventSource` cannot set an `Authorization` header, so the stream
-also accepts the JWT as a `?token=` query parameter — the one place a token
+endpoints. The stream requires `Authorization: Bearer`; the frontend consumes it
+with `fetch()` and reads SSE events from the response body, so the JWT never
 travels in a URL.
 
 ### 2.4 `modules/ai/` — the trajectory integrity detector and the RAG assistant
@@ -139,12 +139,12 @@ startup.
 > another user's delivery deleted by naming its UUID.
 
 ### 2.5 `config/` — cross-cutting
-`SecurityConfig` (role-scoped paths), `JwtAuthenticationFilter`, `ApplicationConfig`
-(password encoder, `UserDetailsService`), `RedisConfig`, `WebSocketConfig` and
-`WebSocketAuthInterceptor` (JWT on the STOMP `CONNECT` frame). `HealthController`
-is the one public 2xx path (`/api/v1/health`); it reports the number of trees the
-fraud model actually loaded, so a 200 that no longer carried that field would
-mean traffic was reaching an instance with no detector.
+`SecurityConfig` (role-scoped paths), `JwtAuthenticationFilter` (Bearer header
+only), `ApplicationConfig` (password encoder, `UserDetailsService`),
+`RedisConfig`, `ManagementSecurityConfig` (Actuator on the management port).
+`HealthController` is the one public 2xx path (`/api/v1/health`); it reports the
+number of trees the fraud model actually loaded, so a 200 that no longer carried
+that field would mean traffic was reaching an instance with no detector.
 
 ---
 
@@ -236,9 +236,10 @@ failed order is representable without being counted as revenue.
 ### 4.3 Live tracking
 
 While `IN_TRANSIT`, the courier's browser posts position to
-`PATCH /courier/deliveries/{id}/location`. The backend writes
-`livreur:position:{id}` to Redis with a **30-second TTL** and pushes to the
-STOMP topic `/topic/colis/{id}`. The TTL is the signal: once the key expires the
+`PATCH /courier/deliveries/{id}/location` (or the MQTT/TLS subscriber ingests
+the same fix). The backend writes `livreur:position:{id}` to Redis with a
+**30-second TTL**; clients read the latest marker through the REST location
+endpoints via short polling. The TTL is the signal: once the key expires the
 client is told tracking stopped, so a stale marker can never be presented as live.
 
 ### 4.4 Completion and rating

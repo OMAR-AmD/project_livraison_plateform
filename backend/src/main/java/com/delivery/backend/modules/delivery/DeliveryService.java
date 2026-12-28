@@ -45,7 +45,7 @@ public class DeliveryService {
     private final HandoverCodeRateLimiter handoverCodeRateLimiter;
     private final SealChainHeadRepository sealChainHeadRepository;
     private final SealTombstoneRepository sealTombstoneRepository;
-    /** GPS live-tracking path (Redis, WebSocket, scoring, trail, Influx). */
+    /** GPS live-tracking path (Redis latest position, scoring, trail, Influx). */
     private final CourierTrackingService courierTrackingService;
 
     public DeliveryService(DeliveryRepository deliveryRepository, UserRepository userRepository,

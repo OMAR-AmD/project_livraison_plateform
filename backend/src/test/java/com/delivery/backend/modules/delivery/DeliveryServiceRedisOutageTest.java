@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.util.List;
 
@@ -51,7 +50,6 @@ class DeliveryServiceRedisOutageTest {
                 repository,
                 mock(NotificationService.class),
                 redis,
-                mock(SimpMessagingTemplate.class),
                 new ObjectMapper(),
                 mock(TrajectoryFraudService.class),
                 mock(FraudTrailStore.class),

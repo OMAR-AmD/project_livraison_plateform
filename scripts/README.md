@@ -17,6 +17,7 @@ stack; the product code lives in `backend/`, `frontend/` and `ml/`.
 | `provision_mqtt_courier.py` | Adds per-courier MQTT identities (username = courier UUID) to the broker password file and restarts Mosquitto (`--all` or `--courier-id`) |
 | `gen_mqtt_certs.ps1` | Generates the local CA + server certificate for Mosquitto TLS into the gitignored `infra/mosquitto/certs/` |
 | `load_test.py` | Concurrent read probe (`/health`, admin deliveries, fraud-trails) with p50/p95/p99 report — see `docs/operations/LOAD_TEST.md` |
+| `demo_preflight.ps1` | One-command pre-demo check: Docker, `.env`, TLS material, 7 compose services, backend/model (120 trees), OSRM, InfluxDB, Mosquitto TLS, frontend proxy, demo logins, rejected SSE `?token=` |
 | `load_write_test.py` | Concurrent InfluxDB write probe (line protocol into `gps_fix_loadtest`; cleaned after) — see `docs/operations/LOAD_TEST.md` |
 | `health_alert.py` | Dependency-free health watchdog (API + management health, optional webhook) for cron / Task Scheduler when Prometheus is not deployed — see `docs/operations/OBSERVABILITY.md` |
 | `justification_securite.tex/.pdf` · `argumentaire_securite_realiste.tex/.pdf` | Written security/AI defence documents |
