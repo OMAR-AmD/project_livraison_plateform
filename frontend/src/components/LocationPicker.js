@@ -22,11 +22,45 @@ function coordKey(lat, lng) {
   return `${lat},${lng}`;
 }
 
+/**
+ * Accepts a pasted "lat, lng" pair (e.g. 33.58910, -7.63110). This is the
+ * deterministic offline path: no Nominatim lookup is needed to set a position.
+ */
+function parseCoordinatePair(text) {
+  const match = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text || '');
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+
+function coordinateLabel(lat, lng) {
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+/**
+ * Nominatim is a best-effort enrichment: the booking must still work on a
+ * flaky or offline exam network, so every call is bounded to 3.5 s and callers
+ * fall back to the coordinate label.
+ */
+async function fetchWithTimeout(url, timeoutMs = 3500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Turns coordinates into the short human label used across the app. */
 async function reverseGeocode(lat, lng) {
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
   );
+  if (!res.ok) return null;
   const data = await res.json();
   return data && data.display_name ? formatAddress(data.display_name) : null;
 }
@@ -68,7 +102,7 @@ export default function LocationPicker({ label, placeholder, address, lat, lng, 
       // A newer position may have arrived while we were fetching: drop this one.
       if (lastGeocodedRef.current !== key) return;
       // Fall back to the raw coordinates so the field is never left empty.
-      const resolved = label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const resolved = label || coordinateLabel(lat, lng);
       setQuery(resolved);
       setShowSuggestions(false);
       onLocationChange({ address: resolved, lat, lng });
@@ -90,11 +124,18 @@ export default function LocationPicker({ label, placeholder, address, lat, lng, 
     timeoutRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`);
+        const res = await fetchWithTimeout(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
+        );
+        if (!res.ok) {
+          setSuggestions([]);
+          return;
+        }
         const data = await res.json();
         setSuggestions(data);
       } catch (err) {
         console.error("Geocoding error:", err);
+        setSuggestions([]);
       } finally {
         setIsSearching(false);
       }
@@ -117,13 +158,17 @@ export default function LocationPicker({ label, placeholder, address, lat, lng, 
   const handleMapChange = async (newLat, newLng) => {
     // Claim this pair first so the effect above does not geocode it again.
     lastGeocodedRef.current = coordKey(newLat, newLng);
-    onLocationChange({ address: query, lat: newLat, lng: newLng });
-    // Reverse geocode
+    // Set the coordinates and a coordinate label immediately. If Nominatim is
+    // reachable it replaces the label below; offline, the order is still valid
+    // and bookable instead of being blocked by an empty address field.
+    const fallback = coordinateLabel(newLat, newLng);
+    setQuery(fallback);
+    setShowSuggestions(false);
+    onLocationChange({ address: fallback, lat: newLat, lng: newLng });
     try {
       const formatted = await reverseGeocode(newLat, newLng);
-      if (formatted) {
+      if (formatted && lastGeocodedRef.current === coordKey(newLat, newLng)) {
         setQuery(formatted);
-        setShowSuggestions(false);
         onLocationChange({ address: formatted, lat: newLat, lng: newLng });
       }
     } catch (err) {
@@ -142,11 +187,23 @@ export default function LocationPicker({ label, placeholder, address, lat, lng, 
           placeholder={placeholder}
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value);
+            const value = e.target.value;
+            setQuery(value);
             setShowSuggestions(true);
             // If they clear the text, clear coordinates
-            if (!e.target.value) {
+            if (!value) {
               onLocationChange({ address: '', lat: null, lng: null });
+              return;
+            }
+            // Offline/deterministic path: a pasted "lat, lng" pair sets the
+            // coordinates directly, no geocoding request needed.
+            const coords = parseCoordinatePair(value);
+            if (coords) {
+              const normalized = coordinateLabel(coords.lat, coords.lng);
+              lastGeocodedRef.current = coordKey(coords.lat, coords.lng);
+              setQuery(normalized);
+              setShowSuggestions(false);
+              onLocationChange({ address: normalized, lat: coords.lat, lng: coords.lng });
             }
           }}
           onFocus={() => {
@@ -198,8 +255,8 @@ export default function LocationPicker({ label, placeholder, address, lat, lng, 
       )}
 
       <p className="text-xs text-content-faint">
-        Type an address or click the map. The quoted price is calculated by the server from the
-        real road route between the two points.
+        Type an address, click the map, or paste coordinates (e.g. 33.58910, -7.63110). The quoted
+        price is calculated by the server from the real road route between the two points.
       </p>
     </div>
   );

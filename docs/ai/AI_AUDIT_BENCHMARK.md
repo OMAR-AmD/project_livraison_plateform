@@ -1,17 +1,18 @@
-# Benchmark — pourquoi un Random Forest ?
+# Benchmark — pourquoi un Random Forest ? (document historique v1)
 
-> **Modèle v2 (2026-12-13) :** le modèle a été réentraîné avec un split
-> run-level sans fuite. Les chiffres de ce document sont ceux de la v1 ; voir
-> `ml/MODEL_V2.md` avant d'en citer un.
+> ## DOCUMENT HISTORIQUE — chiffres v1, NE PAS CITER COMME ACTUELS
+> Ce benchmark compare des familles de modèles sur le jeu **v1** (60 arbres, seuil 0,82, 19 novembre 2026, labels synthétiques). Il reste utile pour expliquer le **choix de famille** — Random Forest vs Isolation Forest vs règle de vitesse — à budget de faux positifs égal.
+>
+> **Le modèle livré est v2 (2026-12-13) :** 120 arbres, seuil **0,775**, entraînement sur routes OSRM avec split run-level sans fuite. Holdout bruité externe : **precision 0,647 / recall 0,530 / F1 0,583** ; règle de tournée : **TPR 80/98 (81,6 %), FPR 38/400 (9,5 %)** ; base rates : **8,0 %** de précision à 1 % de prévalence. Référence actuelle : **`ml/MODEL_V2.md`**.
 >
 > **Nommage :** le modèle détecte des **anomalies de trajectoire**, pas une
 > fraude. Voir `../GLOSSARY.md`.
 
 **Source :** `ml/supervised_vs_unsupervised.py`  
-**Modèle livré :** `ml/train_fraud_model.py`  
+**Benchmark :** famille de modèles v1 (le modèle livré actuel est v2, `ml/train_fraud_model.py`)  
 **Date :** 19 novembre 2026
 
-> **À lire avant les chiffres :** ce benchmark est fait sur des données **synthétiques**. Il sert à choisir une **famille de modèle** à budget de faux positifs égal, pas à prouver une performance terrain. Le chiffre défendable reste le holdout bruité à seuil fixe : **0,636 / 0,443**.
+> **À lire avant les chiffres :** ce benchmark est fait sur des données **synthétiques**. Il sert à choisir une **famille de modèle** à budget de faux positifs égal, pas à prouver une performance terrain. Le chiffre défendable **pour la v1** était le holdout bruité à seuil fixe 0,82 : **0,636 / 0,443**. **Pour la v2 livrée : 0,647 / 0,530 (F1 0,583)**, voir `ml/MODEL_V2.md`.
 
 ---
 

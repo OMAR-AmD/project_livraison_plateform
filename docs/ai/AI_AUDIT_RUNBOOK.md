@@ -1,14 +1,21 @@
 # AI Audit Runbook — SwiftDeliver
 
-> **Modèle v2 (2026-12-13) :** le seuil livré est désormais **0,775**, pas 0,82,
-> et l'entraînement se fait sur routes OSRM avec un split run-level. Tous les
-> chiffres ci-dessous sont v1 ; voir `ml/MODEL_V2.md`.
+> ## CHIFFRES ACTUELS — modèle v2 (2026-12-13)
+> **120 arbres, seuil 0,775**, entraînement sur routes OSRM, split run-level sans
+> fuite (labels synthétiques, `synthetic=true`).
+>
+> - Holdout bruité externe (218 runs OSRM, bruit 10 m) : **precision 0,647 / recall 0,530 / F1 0,583** (IC 95 % F1 : 0,543–0,622).
+> - Règle de tournée `k=3` ou fix ≥ 0,97 : **TPR 80/98 (81,6 %)**, **FPR 38/400 (9,5 %)**.
+> - Base rates (algèbre, pas terrain) : **8,0 %** de précision à 1 % de prévalence, **31,1 %** à 5 %, **68,2 %** à 20 %.
+> - **0/150 runs terrain.** Référence complète : **`ml/MODEL_V2.md`** (protocole, reproduction, limites).
+>
+> **Ce runbook a été préparé le 18 novembre 2026 sur la v1** (60 arbres, seuil 0,82) : le détail des questions/réponses ci-dessous contient donc des chiffres v1. Pour la soutenance, utiliser le bloc v2 ci-dessus et `ml/MODEL_V2.md` ; les chiffres v1 ne servent qu'à raconter l'historique de la démarche.
 >
 > **Nommage :** le modèle détecte des **anomalies de trajectoire**, pas une
 > fraude. Voir `../GLOSSARY.md`.
 
 **Préparation pour :** validation technique IA/ML avec Pr. Hatim LECHGAR  
-**Date de préparation :** 2026-11-18  
+**Date de préparation (v1) :** 2026-11-18 — **mise à jour v2 :** 2026-12-28  
 **Nature :** prototype académique, aide à la décision, pas un système validé terrain.
 
 ---

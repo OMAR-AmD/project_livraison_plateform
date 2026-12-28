@@ -86,6 +86,19 @@ fraud verdict — see [`GLOSSARY.md`](GLOSSARY.md).
 
 ---
 
+## Jury pack
+
+| File | What it is |
+| :--- | :--- |
+| [`jury/TECHNOLOGY_DECISIONS.md`](jury/TECHNOLOGY_DECISIONS.md) | One-page technology defence: constraints, measured numbers, decision matrix, alternatives **not** benchmarked, safe jury statement |
+| [`jury/OFFLINE_DEMO.md`](jury/OFFLINE_DEMO.md) | Exam-room/offline runbook: standard coordinates, no-Nominatim booking, hotspot plan, backup-video checklist, morning preflight |
+
+> **AI audit documents:** `ai/AI_AUDIT_BENCHMARK.md`, `ai/AI_AUDIT_RUNBOOK.md`
+> and `ai/AI_AUDIT_ONE_PAGER.md` are **historical v1** material (60 trees,
+> threshold 0.82). The current shipped model is v2 (120 trees, threshold 0.775):
+> see [`../ml/MODEL_V2.md`](../ml/MODEL_V2.md) and the current-numbers block at
+> the top of the runbook.
+
 ## Legacy names
 
 The UI and docs were renamed to *trajectory integrity / movement anomaly*; the

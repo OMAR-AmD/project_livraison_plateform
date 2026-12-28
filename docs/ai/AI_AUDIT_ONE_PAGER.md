@@ -1,8 +1,8 @@
-# SwiftDeliver — Fiche IA de soutenance
+# SwiftDeliver — Fiche IA de soutenance (archive v1)
 
-> **Modèle v2 (2026-12-13) :** chiffres v1. Voir `ml/MODEL_V2.md` avant de citer
-> un seuil, un rappel ou une précision.
-
+> ## DOCUMENT HISTORIQUE v1 — ne pas distribuer comme fiche actuelle
+> Cette fiche date du **19 novembre 2026** et décrit le modèle **v1** (60 arbres, seuil 0,82). Le modèle livré est **v2** (120 arbres, seuil **0,775**, routes OSRM, split run-level sans fuite) : holdout bruité externe **precision 0,647 / recall 0,530 / F1 0,583** ; règle de tournée **TPR 81,6 % / FPR 9,5 %** ; **0/150 runs terrain**. Fiche de référence actuelle : **`ml/MODEL_V2.md`** (le PDF/TEX joints restent la version v1 historique).
+>
 > **Nommage :** le modèle détecte des **anomalies de trajectoire**, pas une
 > fraude. « Fraude » est la conclusion d'une enquête humaine. Voir `../GLOSSARY.md`.
 

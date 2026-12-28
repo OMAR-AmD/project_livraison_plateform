@@ -103,6 +103,13 @@ refuses to open. If you prefer to type, use full unambiguous queries
 Talking point: the order is unpaid until capture; dispatch runs only after
 payment, so a failed checkout never occupies a courier.
 
+> **No internet / Nominatim down?** Paste coordinates directly instead of
+> typing an address: pickup `33.58910, -7.63110`, drop-off `33.57310, -7.58980`
+> (measured OSRM route ≈ 5.7 km). `LocationPicker` accepts `lat, lng` without
+> calling Nominatim and falls back to the coordinate label on map clicks too.
+> Full fallback plan, hotspot checklist and backup-video script:
+> [`../jury/OFFLINE_DEMO.md`](../jury/OFFLINE_DEMO.md).
+
 ---
 
 ## 4. Live tracking (~1.5 min) — two windows
