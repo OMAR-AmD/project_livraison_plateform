@@ -39,6 +39,10 @@ public class DeliveryIntegrityService {
 
     private static final int LOW_RATING_MAX = 2;
     private static final int MAX_COMMENT_CHARS = 140;
+    private static final String MULTI_STOP_NOTE =
+            "Courier has another delivery on tour (IN_TRANSIT/ARRIVED — multi-stop round); "
+                    + "single-target trajectory signals are not validated for multi-stop itineraries "
+                    + "(known v2 limitation).";
 
     private final DeliveryRepository deliveries;
     private final DeliveryService deliveryService;
@@ -68,9 +72,10 @@ public class DeliveryIntegrityService {
             return Optional.empty();
         }
 
+        boolean multiStop = hasConcurrentActiveDeliveries(delivery);
         List<Signal> signals = new ArrayList<>();
-        signals.add(trajectorySignal(deliveryId));
-        signals.add(routeDeviation.signalFor(delivery));
+        signals.add(trajectorySignal(deliveryId, multiStop));
+        signals.add(routeDeviationSignal(delivery, multiStop));
         signals.add(completionDistanceSignal(delivery));
         signals.add(handoverSignal(delivery));
         signals.add(proofSealSignal(delivery));
@@ -88,7 +93,11 @@ public class DeliveryIntegrityService {
         return Optional.of(new IntegrityCase(deliveryId, signals, raised, raised.size(), available));
     }
 
-    private Signal trajectorySignal(UUID deliveryId) {
+    private Signal trajectorySignal(UUID deliveryId, boolean multiStop) {
+        if (multiStop) {
+            return new Signal("TRAJECTORY_ANOMALY", "Trajectory anomaly", SignalState.UNAVAILABLE,
+                    MULTI_STOP_NOTE);
+        }
         FraudTrailStore.Trail trail = trailStore.trail(deliveryId);
         if (trail == null) {
             return new Signal("TRAJECTORY_ANOMALY", "Trajectory anomaly", SignalState.UNAVAILABLE,
@@ -101,6 +110,39 @@ public class DeliveryIntegrityService {
                 + "% (threshold " + Math.round(trail.threshold() * 100) + "%).";
         return new Signal("TRAJECTORY_ANOMALY", "Trajectory anomaly",
                 flagged ? SignalState.RAISED : SignalState.CLEAR, detail);
+    }
+
+    private Signal routeDeviationSignal(Delivery delivery, boolean multiStop) {
+        if (multiStop) {
+            return new Signal("ROUTE_DEVIATION", "Route deviation", SignalState.UNAVAILABLE,
+                    MULTI_STOP_NOTE);
+        }
+        return routeDeviation.signalFor(delivery);
+    }
+
+    /**
+     * True while this delivery is still live and the courier has another
+     * delivery on tour (IN_TRANSIT/ARRIVED). Merely ASSIGNED planned stops do
+     * not trigger the guard. Terminal deliveries are not hidden retroactively:
+     * their recorded snapshot stays visible.
+     */
+    private boolean hasConcurrentActiveDeliveries(Delivery delivery) {
+        if (delivery == null || delivery.getId() == null || delivery.getCourier() == null) {
+            return false;
+        }
+        DeliveryStatus status = delivery.getStatus();
+        if (status != DeliveryStatus.IN_TRANSIT && status != DeliveryStatus.ARRIVED) {
+            return false;
+        }
+        List<Delivery> round = deliveries.findByCourierOrderByCreatedAtDesc(delivery.getCourier());
+        if (round == null) {
+            return false;
+        }
+        return round.stream()
+                .filter(other -> other != null && other.getId() != null
+                        && !delivery.getId().equals(other.getId()))
+                .anyMatch(other -> other.getStatus() == DeliveryStatus.IN_TRANSIT
+                        || other.getStatus() == DeliveryStatus.ARRIVED);
     }
 
     private Signal completionDistanceSignal(Delivery delivery) {

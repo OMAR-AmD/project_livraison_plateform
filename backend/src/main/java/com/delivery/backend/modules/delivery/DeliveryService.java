@@ -561,6 +561,11 @@ public class DeliveryService {
         Delivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new IllegalArgumentException("Delivery not found"));
 
+        if (delivery.getProofHash() != null) {
+            throw new IllegalArgumentException(
+                    "Sealed deliveries cannot be reassigned: the proof names its courier");
+        }
+
         User courier = userRepository.findById(courierId)
                 .orElseThrow(() -> new IllegalArgumentException("Courier not found"));
 

@@ -28,6 +28,7 @@ on first boot and hold demo data only.
 | Frontend | open `http://localhost:3000/login` | login page |
 | **Warm the assistant** | send one question in the client chat | first answer 20–40 s (loads the model); it is then warm for ~5 min |
 | Offline fallback | see [`../jury/OFFLINE_DEMO.md`](../jury/OFFLINE_DEMO.md) | standard coordinates ready; backup video tested offline |
+| Optional services | InfluxDB ingestion is **off by default** (`INFLUX_ENABLED=false` in compose); set `INFLUX_ENABLED=true` only if you want the admin GPS-history demo. Postgres/Redis/OSRM/Influx ports are loopback-bound. | Core demo does not need Influx ingestion. |
 
 The assistant is a **local-only** feature (Ollama lives on the host). No cloud
 host is required: the core demo runs entirely on the local Docker stack; only
@@ -159,7 +160,7 @@ dead battery zone), the recipient shows a code instead:
 Talking point: the code proves code-presence, GPS proves place — the sealed
 proof records which factors it had. A forwarded photo of the code would defeat
 it, which is stated on screen rather than hidden. Verify with
-`node verify_handover.js` (10 checks).
+`node verify_handover.js` (12 checks).
 
 ### Optional: the courier's real phone GPS
 
@@ -232,7 +233,7 @@ The alert fires on a **run** (k=3 flagged fixes in a row, or one fix
 ≥ 0.97), so a single blip does not accuse anyone — the same rule drives the live
 alert and the badge.
 
-On the **external noisy holdout** (218 OSRM runs, independent seeds, heavier
+On the **independent-seed synthetic noisy holdout** (218 OSRM runs, same generator, heavier
 noise than training), v2 reaches precision **0.647** / recall **0.530** / F1
 **0.583** (95% cluster-bootstrap CI on F1: 0.543–0.622), versus v1
 0.636 / 0.443 / 0.522. Under the shipped run rule, TPR is **80/98 (81.6%)** and
@@ -244,6 +245,16 @@ precision is **8.0%** (~11.5 false positives per true positive), at 5% **31.1%**
 at 20% **68.2%**. This is why the system is a human-review triage signal, never
 an automatic fraud verdict; the 150-run field pilot is still 0/150
 (see `docs/operations/FIELD_COLLECTION.md`).
+
+Automatic run-rule alerts now go to **admin users only** (never the client
+before human review). During a courier's concurrent **multi-stop round**, the
+single-target `TRAJECTORY_ANOMALY` / `ROUTE_DEVIATION` signals are guarded:
+scoring/breadcrumbs are skipped and the admin panel marks them `UNAVAILABLE`
+(known v2 limitation). Dataset sizes differ by study: internal split **150 fraud
+/ 60 honest** (5 patterns incl. PARKED_FAR); noisy holdout **158 fraud / 60
+honest** (4 patterns; PARKED_FAR absent); run-rule audit **98 fraud / 400
+honest** (tuned seed 111, reported seed 222 + 400 fresh honest; `k=3` / `0.97`).
+See `ml/MODEL_V2.md` and dossier §8.4.
 
 ---
 
@@ -297,8 +308,10 @@ driving the real booking UI, starts the courier simulation, watches the client
 map go Live, runs `verify_fraud_panel.js` with `KEEP=1`, checks the admin panel
 tags and the score-curve modal, then asks the assistant a question. It cleans up
 its own orders at the end and prints a per-phase timeline. Last recorded run:
-**14/14 checks, ~106 s total** (re-run `node rehearse_demo.js` on the current
-stack before the exam — timings vary by machine and routing latency).
+**14/14 checks, ~106 s total** (pre-P0 stack). On the P0 revision the component
+verifications pass (preflight all pass, auth 11/11, proof 23/23, handover 12/12,
+fraud panel 17/17); re-run the full `node rehearse_demo.js` with Ollama running
+before the exam — timings vary by machine and routing latency.
 
 ---
 

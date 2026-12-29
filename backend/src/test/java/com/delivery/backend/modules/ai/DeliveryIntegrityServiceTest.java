@@ -79,6 +79,37 @@ class DeliveryIntegrityServiceTest {
     }
 
     @Test
+    @DisplayName("multi-stop rounds mark single-target trajectory and route-deviation signals unavailable")
+    void multiStopRoundSuppressesSingleTargetSignals() {
+        UUID deliveryId = UUID.randomUUID();
+        User courier = mock(User.class);
+        when(courier.getId()).thenReturn(UUID.randomUUID());
+
+        Delivery live = new Delivery();
+        live.setId(deliveryId);
+        live.setStatus(DeliveryStatus.IN_TRANSIT);
+        live.setCourier(courier);
+
+        Delivery other = new Delivery();
+        other.setId(UUID.randomUUID());
+        other.setStatus(DeliveryStatus.IN_TRANSIT);
+        other.setCourier(courier);
+
+        when(deliveries.findById(deliveryId)).thenReturn(Optional.of(live));
+        when(deliveries.findByCourierOrderByCreatedAtDesc(courier)).thenReturn(List.of(live, other));
+        when(trailStore.trail(deliveryId)).thenReturn(trail(deliveryId, true));
+
+        DeliveryIntegrityService.IntegrityCase result = service.caseFor(deliveryId).orElseThrow();
+
+        assertEquals(DeliveryIntegrityService.SignalState.UNAVAILABLE,
+                signal(result, "TRAJECTORY_ANOMALY").state());
+        assertTrue(signal(result, "TRAJECTORY_ANOMALY").detail().contains("multi-stop"));
+        assertEquals(DeliveryIntegrityService.SignalState.UNAVAILABLE,
+                signal(result, "ROUTE_DEVIATION").state());
+        assertTrue(signal(result, "ROUTE_DEVIATION").detail().contains("multi-stop"));
+    }
+
+    @Test
     @DisplayName("independent signals corroborate a flagged, far-sealed, badly rated, repeat courier")
     void raisesIndependentSignalsAlongsideFlaggedTrajectory() {
         UUID deliveryId = UUID.randomUUID();

@@ -31,7 +31,7 @@ They are **indicative single-machine samples**, not production SLAs.
 | Idle RAM (`docker stats`) | **~1.6 GiB total**: OSRM 777 MiB, backend 685 MiB, InfluxDB 88 MiB, PostgreSQL 60 MiB, frontend 34 MiB, Redis 15 MiB, Mosquitto 6.5 MiB | One snapshot while stack is idle |
 | Image sizes | backend **707 MB**, frontend **225 MB**, pgvector **612 MB**, InfluxDB **553 MB**, Keycloak **691 MB** (optional), Mosquitto **42 MB**, OSRM **151 MB** | `docker images` |
 | Frontend payload | first-load JS **88–124 kB** per route | `npm run build` output |
-| Quality gates | **273 backend tests**, auth E2E **15/15**, 4 CI jobs green | Local run + GitHub Actions |
+| Quality gates | **279 backend tests**, auth E2E **15/15**, 4 CI jobs green | Local run + GitHub Actions |
 | AI quality (synthetic labels) | noisy holdout **P 0.647 / R 0.530 / F1 0.583**; run rule **TPR 81.6% / FPR 9.5%**; base-rate precision **8.0%** at 1% prevalence | `ml/MODEL_V2.md`, `ml/*.json` |
 | Field data | **0/150 real runs** | `field_runs` table; pilot protocol ready |
 
@@ -44,7 +44,7 @@ They are **indicative single-machine samples**, not production SLAs.
 | Relational DB | PostgreSQL 15 | MySQL, SQLite | **Strong.** One DB covers relational data + pgvector; read load p95 ≤16.9 ms | Never for this scope |
 | Vector store | pgvector in Postgres | Qdrant, Weaviate, in-memory | **Pragmatic.** ~15 FAQ chunks do not justify another service | Corpus grows to many thousands of chunks |
 | Cache / live state | Redis 7 | In-memory map, Memcached | **Justified.** 30 s TTL positions, score trails, atomic handover counters; 15 MiB RAM | Single-instance only; move login limiter/run state to Redis for scale-out |
-| Time series | InfluxDB 2 (optional, best-effort) | TimescaleDB, partitioned Postgres table | **Most debatable service.** Ingest measured 1,053.7 pts/s, far above pilot cadence; costs 553 MB image + 88 MiB RAM and one more service | Before a real pilot, benchmark Influx vs Timescale/Postgres at expected volume; drop Influx if simplicity wins |
+| Time series | InfluxDB 2 (optional, off by default) | TimescaleDB, partitioned Postgres table | **Most debatable service.** Ingest measured 1,053.7 pts/s, far above pilot cadence; costs 553 MB image + 88 MiB RAM and one more service. Ingestion is now opt-in; when enabled it stores raw unsnapped GPS without consent/purge (privacy debt) | Before a real pilot, benchmark Influx vs Timescale/Postgres at expected volume; gate/snap/retain or drop Influx if simplicity wins |
 | Courier telemetry | Mosquitto 2 MQTT/TLS (optional) | HTTP only | **Defensible if demonstrated.** Decoupled topics, QoS, TLS, per-courier ACL; only 42 MB image / 6.5 MiB RAM | Remove if never used in the pilot |
 | Routing | OSRM (MLD, self-hosted) | GraphHopper, Valhalla, public OSRM | **Good default.** Fast route/table calls; 777 MiB RAM is the largest idle consumer (map in memory). **Not benchmarked** against GraphHopper/Valhalla on the same map | JVM-only operations or richer costing needed |
 | VRP | OR-Tools | Nearest-neighbour + 2-opt | **Good default.** Time-window routing; native dependency contributes to backend image size. Not benchmarked against a heuristic for ≤5 stops | Image/startup budget or tiny stop counts |
@@ -58,7 +58,7 @@ They are **indicative single-machine samples**, not production SLAs.
 | Maps / geocoding | Leaflet + OSM raster + Nominatim | MapLibre vector tiles, keyed providers, self-hosted tiles | No API key, lightweight; **external dependency** mitigated by coordinate fallback and the offline runbook | Production → self-hosted tiles/Nominatim or vector basemap |
 | Migrations / observability | Flyway + Actuator/Prometheus + `X-Request-Id` | Liquibase, OpenTelemetry stack | **Right-sized.** One JVM = metrics + correlated logs + alert rules are enough; no distributed tracing needed | Services multiply → OpenTelemetry |
 | Orchestration | Docker Compose (self-hosted / VPS) | Kubernetes, Terraform, managed PaaS | Compose is right for one host; no cloud-vendor dependency. ~1.6 GiB idle supports the 4 GB VPS recommendation in `LOAD_TEST.md` | Real pilot → small VPS with backups/TLS |
-| CI / tests | JUnit + Playwright auth E2E (mocked) + container build | Testcontainers, real-stack E2E in CI, mutation in CI | Solid gates (273 tests, 4 jobs), but auth E2E mocks the API and demo rehearsals are manual | Add full-stack E2E + contract tests |
+| CI / tests | JUnit + Playwright auth E2E (mocked) + container build | Testcontainers, real-stack E2E in CI, mutation in CI | Solid gates (279 tests, 4 jobs), but auth E2E mocks the API and demo rehearsals are manual | Add full-stack E2E + contract tests |
 
 ## 4. Not benchmarked — do not claim optimality
 
@@ -75,16 +75,39 @@ They are **indicative single-machine samples**, not production SLAs.
 - **Done this week:** removed dead unauthenticated STOMP/WebSocket stack; SSE
   tokens no longer travel in URLs; unused `puppeteer` devDependency removed;
   offline coordinate fallback in `LocationPicker`; one-command demo preflight.
+- **P0 post-review fixes (29 Dec):** admin-only run-rule alerts (client no
+  longer alerted before review); sealed-delivery reassignment blocked (+ test);
+  `ARRIVED` location broadcasts accepted (matching UI/runbook); multi-stop guard
+  skipping single-target scoring/breadcrumbs for concurrent active rounds
+  (+2 tests); Compose data ports loopback-bound, `TZ=Africa/Casablanca`,
+  demo profile env-overridable, InfluxDB ingestion off by default, backend
+  healthcheck `GET /api/v1/health`; `.env.example` proof-key guidance; dossier
+  over-claims and draft leftovers corrected. Backend suite: **279 tests**.
 - **Next, post-exam (ranked):**
-  1. Replace Spring AI `1.0.0-M4` milestone with a stable release or a small
+  1. Substitute a separate mandatory `PROOF_HMAC_KEY` + seal v3 (bind
+     `code_verified`, `proof_distance_m`, drop-off/verification method),
+     key versioning/KMS, remove legacy static handover code, mandatory off-host
+     chain anchors; move Influx to gated/snapped/retained or replace it.
+  2. GPS data-path correctness: device timestamps/accuracy + bounded validation,
+     server-enforced source/field mode, durable trajectory summaries beyond the
+     120-point Redis cap, test bursty/irregular cadence, multi-stop-aware
+     targets, loop windowed features.
+  3. Replace Spring AI `1.0.0-M4` milestone with a stable release or a small
      direct Ollama HTTP adapter; isolate the optional assistant.
-  2. Benchmark InfluxDB vs TimescaleDB/Postgres at pilot volume; simplify the
-     default stack if Timescale wins.
-  3. Slim the backend image (707 MB): layered jar/jlink/distroless.
-  4. TypeScript/OpenAPI shared types + full-stack E2E in CI (real containers).
-  5. AI calibration + gradient-boosting comparison once field labels exist.
-  6. Move JWT from `localStorage` to HttpOnly cookies/BFF; short-lived tokens.
-  7. Scale-out: trajectory state, SSE emitters and login limiter in Redis.
+  4. Benchmark InfluxDB vs TimescaleDB/Postgres at pilot volume; simplify the
+     default stack if Timescale wins; move MQTT to an opt-in profile if unused.
+  5. Slim the backend image (707 MB): layered jar/jlink/distroless; price as
+     `BigDecimal`/`NUMERIC`.
+  6. TypeScript/OpenAPI shared types + full-stack E2E in CI (real containers +
+     tiny OSRM service); write-path/soak load tests; automated encrypted
+     backups/restore drill; SAST/SCA/SBOM/Gitleaks/Dependabot.
+  7. AI calibration + gradient-boosting comparison once field labels exist
+     (shadow-mode pilot, separate STAGED anomalies, CNDP/Law 09-08/DPIA,
+     worker notice/appeal/no-sanction).
+  8. Move JWT from `localStorage` to HttpOnly cookies/BFF + tighter CSP;
+     SSE revocation mid-stream; trusted-proxy XFF/global rate limits; OIDC
+     `email_verified`.
+  9. Scale-out: trajectory state, SSE emitters and login limiter in Redis.
 
 ## 6. Safe statement for the jury
 

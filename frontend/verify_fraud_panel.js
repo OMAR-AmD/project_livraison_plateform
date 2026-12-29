@@ -144,6 +144,11 @@ async function broadcast(headers, id, lat, lng) {
  * no extra evidence: what is being compared is the model's verdict on two
  * trajectories, not their order.
  *
+ * The honest probe runs as courier1 and the fraudulent probe as courier2: two
+ * different couriers means neither has a concurrent on-tour delivery, so the
+ * P0 multi-stop guard does not suppress single-target scoring (two IN_TRANSIT
+ * orders on the same courier would legitimately be a multi-stop round).
+ *
  * The fraudulent pass ends in a BURST of teleports, not a single jump. The
  * badge fires on the run rule (k=3 consecutive flagged fixes, or one fix
  * >= 0.97), so a lone jump is one flagged fix and would leave the badge dark.
@@ -162,18 +167,18 @@ function teleportPoint(j) {
   };
 }
 
-async function driveScenarios(courier, honestId, fraudId, fixCount) {
+async function driveScenarios(honestCourier, honestId, fraudCourier, fraudId, fixCount) {
   for (let i = 0; i < fixCount; i++) {
     // Closing on the drop-off at ~3 m/s, which is a normal urban courier pace.
     const remaining = 600 - i * (600 / fixCount);
-    await broadcast(courier.headers, honestId, TARGET_LAT - north(remaining), TARGET_LNG);
+    await broadcast(honestCourier.headers, honestId, TARGET_LAT - north(remaining), TARGET_LNG);
 
-    // Same courier, same target, same cadence: only the trajectory differs.
+    // Same target, same cadence, same model: only the trajectory and courier differ.
     if (i < DRIFT_FIXES) {
-      await broadcast(courier.headers, fraudId, TARGET_LAT - north(400) + north(i * 3), TARGET_LNG);
+      await broadcast(fraudCourier.headers, fraudId, TARGET_LAT - north(400) + north(i * 3), TARGET_LNG);
     } else {
       const p = teleportPoint(i - DRIFT_FIXES);
-      await broadcast(courier.headers, fraudId, p.lat, p.lng);
+      await broadcast(fraudCourier.headers, fraudId, p.lat, p.lng);
     }
     await sleep(FIX_INTERVAL_MS);
   }
@@ -187,11 +192,14 @@ async function main() {
   const client = await auth('client1@swift.com');
   const courierHeaders = await auth('courier1@swift.com');
   const adminHeaders = await auth('admin@swift.com');
+  const courier2Headers = await auth('courier2@swift.com');
   const couriers = await (await fetch(`${API}/admin/users/couriers`, { headers: adminHeaders })).json();
   const courier1 = (couriers.content || couriers).find((c) => c.email === 'courier1@swift.com');
-  if (!courier1) throw new Error('courier1 not found');
+  const courier2 = (couriers.content || couriers).find((c) => c.email === 'courier2@swift.com');
+  if (!courier1 || !courier2) throw new Error('courier1/courier2 not found');
 
   const courier = { headers: courierHeaders, id: courier1.id, admin: adminHeaders };
+  const fraudCourier = { headers: courier2Headers, id: courier2.id, admin: adminHeaders };
 
   // Sweep probes left behind by an interrupted earlier run. They break the row
   // lookups below in a way that looks like a product bug: a stale PANEL-HONEST
@@ -212,12 +220,12 @@ async function main() {
 
   try {
     await startDelivery(courier, honestId);
-    await startDelivery(courier, fraudId);
+    await startDelivery(fraudCourier, fraudId);
     // untouchedId is deliberately left PENDING and unassigned. It is the third
     // state: a delivery the model has no opinion about.
 
-    console.log(`\n-- driving ${FIX_COUNT} fixes each at a real ${FIX_INTERVAL_MS / 1000}s cadence --`);
-    await driveScenarios(courier, honestId, fraudId, FIX_COUNT);
+    console.log(`\n-- driving ${FIX_COUNT} fixes each at a real ${FIX_INTERVAL_MS / 1000}s cadence (courier1 honest, courier2 fraud) --`);
+    await driveScenarios(courier, honestId, fraudCourier, fraudId, FIX_COUNT);
 
     // Confirm the premise before reading the UI. If neither scenario produced
     // the verdict this check expects, a missing badge is a test problem and not

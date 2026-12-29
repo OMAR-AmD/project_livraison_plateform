@@ -1,13 +1,32 @@
-# Independent integrity signals
+# Separate integrity signals
 
 The trajectory model reads only GPS movement. It is trained on synthetic data
 and cannot tell an honest courier in a tunnel from a spoofer. The admin modal
 therefore shows a second, rule-based panel: facts the platform actually recorded
-about a delivery, independent of the model.
+about a delivery, **independent of the model**.
+
+They are **not mutually independent**: several signals read the same GPS data
+(e.g. trajectory anomaly and route deviation). Do not count `raisedCount` as if
+each entry were separate evidence; read each detail and state.
 
 This is **not a new score**. Each signal has a state and a sentence explaining
 it, so an admin can see whether the trajectory anomaly is corroborated by
 something else.
+
+## Multi-stop guard (P0)
+
+The v2 model and route-deviation signal assume a single target (this delivery's
+drop-off and direct pickup→drop-off route). An OR-Tools round may interleave
+several active deliveries. While a delivery is on tour (`IN_TRANSIT` or
+`ARRIVED`) and the courier has **another delivery on tour** (`IN_TRANSIT` or
+`ARRIVED`; planned `ASSIGNED` stops alone do not trigger the guard), both
+`TRAJECTORY_ANOMALY` and `ROUTE_DEVIATION` are returned as `UNAVAILABLE` with an
+explicit multi-stop explanation; fixes during that round store only the live
+Redis position (no single-target score, breadcrumb or alert). A multi-stop-aware
+model is post-exam work; terminal deliveries keep their recorded snapshots
+visible. (Design note: the guard was narrowed from "any active delivery" to
+"another on-tour delivery" after the demo verification with three planned probe
+orders showed too broad a guard suppressed legitimate single-target scoring.)
 
 ## States
 
@@ -26,13 +45,13 @@ health.
 
 | Code | Source on the delivery | Raised when |
 |---|---|---|
-| `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` consecutive flagged fixes OR one fix ≥ 0.97) |
-| `ROUTE_DEVIATION` | Redis breadcrumb trail (`trajet:path:*`) vs OSRM route from pickup to dropoff, with a durable `route_deviation_snapshots` row written at completion | furthest fix > 400 m from the route, or recorded path > 1.8× the OSRM distance |
-| `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed more than 500 m from the dropoff (`DeliveryProofService.MAX_DELIVERY_DISTANCE_M`); only possible with a verified handover code |
-| `HANDOVER_CODE` | `codeVerified` on the seal | clear when a code was verified; neutral when the proximity rule sealed it; unavailable when unsealed |
-| `PROOF_SEAL` | HMAC re-derivation via `DeliveryService.getProof` | marked `DELIVERED` with no sealed proof, or the seal no longer matches its fields |
-| `CUSTOMER_RATING` | `rating` / `reviewComment` | customer rated the delivery ≤ 2/5 (a complaint, not proof) |
-| `COURIER_HISTORY` | prior rows in `trajectory_reviews` for the same courier | any prior `CONFIRMED` review; `CLEAR` when there are only dismissed reviews |
+| `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` consecutive flagged fixes OR one fix ≥ 0.97); `UNAVAILABLE` during a live multi-stop round (guard) |
+| `ROUTE_DEVIATION` | Redis breadcrumb trail (`trajet:path:*`) vs OSRM route from pickup to dropoff, with a durable `route_deviation_snapshots` row written at completion | furthest fix > 400 m from the route, or recorded path > 1.8× the OSRM distance; `UNAVAILABLE` during a live multi-stop round; 120-fix/6 h trail can truncate long runs |
+| `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed more than 500 m from the dropoff (`DeliveryProofService.MAX_DELIVERY_DISTANCE_M`); only possible with a verified handover code, so read it with `HANDOVER_CODE` (a code-verified far completion may be legitimate/forwarded) |
+| `HANDOVER_CODE` | `codeVerified` on the seal | clear when a code was verified; neutral when the proximity rule sealed it; unavailable when unsealed (context, never raises; rotating code can be forwarded) |
+| `PROOF_SEAL` | HMAC re-derivation via `DeliveryService.getProof` | marked `DELIVERED` with no sealed proof, or the seal no longer matches its fields (detects record tampering/admin override, not courier behaviour; no decay) |
+| `CUSTOMER_RATING` | `rating` / `reviewComment` | customer rated the delivery ≤ 2/5 (a complaint, not proof; can reflect delay/handover) |
+| `COURIER_HISTORY` | prior rows in `trajectory_reviews` for the same courier | any prior `CONFIRMED` review (no decay window yet — post-exam improvement); `CLEAR` when there are only dismissed reviews |
 | `COURIER_BASELINE` | per-courier UEBA: this run's detour ratio vs the courier's own median over prior **FIELD** `route_deviation_snapshots` | current detour ratio ≥ 1.5× the courier's median (and > 1.0), with at least 3 prior real field runs; `CLEAR` within 1.2×; simulated runs never form or get judged by a field baseline (`NEUTRAL`) |
 
 ## Per-courier baseline (UEBA-lite)
@@ -57,12 +76,15 @@ That is the honest limit — the fix is a real pilot, not more code.
 
 ## Route deviation
 
-Every `IN_TRANSIT` broadcast writes a coordinate breadcrumb
-(`lat`, `lng`, `at`, `source`) to Redis under `trajet:path:{deliveryId}` — same
-6-hour TTL and 120-fix cap as the score trail. `source` records the transport
-(`FIELD` = real phone, `SIMULATED` = dashboard simulator, `MQTT`, `API`); the
-service stores a `FIELD` snapshot only when every breadcrumb is `FIELD`, and
-labels a simulated or unverified path as provisional in the signal detail.
+Every `IN_TRANSIT` or `ARRIVED` broadcast (when not in a concurrent multi-stop
+round) writes a coordinate breadcrumb (`lat`, `lng`, `at`, `source`) to Redis
+under `trajet:path:{deliveryId}` — same 6-hour TTL and **120-fix cap** as the
+score trail. At 1 fix/10 s that is only 20 minutes of a 45-minute promise; early
+anomalies can be trimmed and a long path can be partial. `source` is
+client-supplied provenance (`FIELD`, `SIMULATED`, `MQTT`, `API`) for field
+baselining, not a cryptographic attestation; the service stores a `FIELD`
+snapshot only when every breadcrumb is `FIELD`, and labels a simulated or
+unverified path as provisional in the signal detail.
 When the admin opens a delivery, the signal fetches the OSRM route from pickup
 to dropoff and compares the recorded path against it:
 
@@ -86,6 +108,10 @@ same list rendered by the admin modal. See
 
 ## Honest limits
 
+- **Signals are separate checks, not mutually independent evidence** (most read
+  the same GPS stream). Proof seal detects record tampering, not courier
+  behaviour; handover code is context (and forwardable); completion distance can
+  be legitimate with a verified code; `COURIER_HISTORY` has no decay yet.
 - **No real courier pilot yet.** Field collection remains `0/150`; the labels
   that do accumulate come from admin reviews of demo/synthetic runs.
 - **Route deviation needs a live breadcrumb trail.** It is only measurable while

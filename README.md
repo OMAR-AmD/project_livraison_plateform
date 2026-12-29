@@ -101,7 +101,7 @@ courier's capacity.
 - **InfluxDB 2** — optional GPS time series (`GET /admin/deliveries/{id}/gps-history`)
 - **Spring Boot Actuator + Micrometer Prometheus** — metrics on a separate management port (`9090`), `X-Request-Id` correlation
 - **Spring AI + Ollama** (optional local assistant) and **SSE** notifications; live map positions use short REST polling (no WebSocket broker)
-- **JUnit 5 + Mockito** — 273 backend tests
+- **JUnit 5 + Mockito** - 279 backend tests
 
 ### Frontend
 - **Next.js 14** (React 18, App Router)
@@ -326,7 +326,7 @@ The same variable is required to run the tests: `mvn test`.
 
 ```powershell
 cd backend
-.\mvnw.cmd test                 # 273 tests; needs local Postgres + Redis (docker compose up -d postgres redis)
+.\mvnw.cmd test                 # 279 tests; needs local Postgres + Redis (docker compose up -d postgres redis)
 ```
 
 The backend test suite runs Flyway (V1 baseline + V2 indexes on a fresh database,

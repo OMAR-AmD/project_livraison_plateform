@@ -106,7 +106,8 @@ class SealChainWiringTest {
                 mock(TrajectoryFraudService.class),
                 mock(FraudTrailStore.class),
                 null,
-                null);
+                null,
+                mock(UserRepository.class));
     }
 
     private Delivery inTransitOrder() {
@@ -407,6 +408,21 @@ class SealChainWiringTest {
         assertTrue(delivery.isCodeVerified());
         assertNotNull(delivery.getCodeVerifiedAt(), "the proof keeps when the code factor was verified");
         assertTrue(service.getProof(delivery.getId()).verified());
+    }
+
+    @Test
+    @DisplayName("a sealed delivery cannot be reassigned: the proof names its courier")
+    void sealedDeliveryCannotBeReassigned() {
+        Delivery delivery = sealFirst(inTransitOrder());
+        UUID otherCourier = UUID.randomUUID();
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.assignCourier(delivery.getId(), otherCourier));
+
+        assertTrue(e.getMessage().contains("Sealed deliveries cannot be reassigned"),
+                "clear reason, got: " + e.getMessage());
+        assertEquals(courier.getId(), delivery.getCourier().getId());
+        assertTrue(delivery.getProofHash() != null);
     }
 
     @Test

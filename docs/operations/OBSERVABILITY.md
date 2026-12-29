@@ -14,6 +14,10 @@ scrape endpoint is not mixed with the public API:
 `docker-compose.yml` publishes the management port on host loopback only
 (`127.0.0.1:9090:9090`). It is not exposed publicly: scrape it from the private
 Docker network or a local Prometheus instance; never publish it to the internet.
+The backend container healthcheck now probes `GET /api/v1/health` with
+`curl -fsS`, so a container is healthy only after Flyway, the datasource and the
+model context are ready. Postgres/Redis/OSRM/InfluxDB host ports are loopback
+bound; InfluxDB ingestion is opt-in (`INFLUX_ENABLED=false` by default).
 
 **Access control.** `ManagementSecurityConfig` is ordered before the API chain
 and matches only `/actuator/**` (permit-all for scrapes/probes); every `/api/**`

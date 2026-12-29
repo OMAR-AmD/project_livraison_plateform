@@ -54,7 +54,8 @@ class DeliveryServiceRedisOutageTest {
                 mock(TrajectoryFraudService.class),
                 mock(FraudTrailStore.class),
                 null,
-                null);
+                null,
+                mock(UserRepository.class));
         return new DeliveryService(
                 repository,
                 mock(UserRepository.class),

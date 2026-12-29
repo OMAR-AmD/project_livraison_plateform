@@ -4,7 +4,7 @@
 
 ### Update (Dec 2026) — production-hardening pass
 
-Since the summary above: **273 backend tests** (0 failures) and a Playwright
+Since the summary above: **279 backend tests** (0 failures) and a Playwright
 frontend auth E2E job in CI (15 checks, network mocked: local login form,
 PKCE `S256` challenge/state, callback exchange, tampered-state refusal). Local
 stack hardening verified live: Mosquitto is TLS-only on 8883 with a generated
@@ -33,4 +33,16 @@ the `Authorization` header (fetch stream in the sidebar; `?token=` rejected by
 removed (live map = REST polling, notifications = SSE), and
 `scripts/demo_preflight.ps1` verifies the whole local demo stack in one command.
 
-What's left follows the roadmap: **Nov (harden)** is closed — the handover throttle moved to shared Redis counters (atomic INCR+EXPIRE) with a lockout audit log and a PIT mutation pass (53/54 mutants killed), and seals are chained with `verifyChain` (locked head, tombstoned deletions, live 13/13 demo, proof-service PIT 92/92). In **Dec (prove on real data)**: rotating QR codes and a chain-head anchor (which closes the known tail-deletion gap), passive collection of 150 labelled runs, retraining v2 with a noisy re-evaluation, per-courier UEBA, and a load test + VPS decision. In **Jan (freeze)**: the final video and rehearsals. Known gaps: payment is simulated (no real PSP), the RAG chat is unavailable when Ollama is not running locally (the assistant degrades gracefully), demo accounts are public by design (`password123` locally; overridable with `DEMO_PASSWORD` in a deployment), and the stack targets self-hosted Docker Compose on a single host/VPS with local OSRM and rate-limited external tiles/geocoding only for map enrichment.
+Third pass — P0 from two external reviews (Dec 29): **279 backend tests**.
+Admin-only run-rule alerts (no client "under review" before review); sealed
+deliveries cannot be reassigned (unassign was already blocked); `ARRIVED`
+accepts location broadcasts; multi-stop guard skips single-target scoring and
+breadcrumbs for concurrent active rounds (panel shows UNAVAILABLE); Compose data
+ports loopback-bound, `TZ=Africa/Casablanca`, demo profile env-overridable,
+InfluxDB ingestion off by default, healthcheck `/api/v1/health`, PROOF_HMAC_KEY
+guidance; dossier/docs over-claims and draft leftovers fixed. Remaining
+review-gated work: seal v3 + separate proof key, device timestamps/source trust,
+durable trails, Influx privacy, pilot redesign/legal (CNDP), full-stack CI,
+cookies/CSP, backups/anchors, legacy code removal.
+
+What's left follows the roadmap: **Nov (harden)** is closed - the handover throttle moved to shared Redis counters (atomic INCR+EXPIRE) with a lockout audit log and a PIT mutation pass (53/54 mutants killed), and seals are chained with `verifyChain` (locked head, tombstoned deletions, live 13/13 demo, proof-service PIT 92/92). In **Dec (prove on real data)**: rotating QR codes and a chain-head anchor (which closes the known tail-deletion gap), passive collection of 150 labelled runs, retraining v2 with a noisy re-evaluation, per-courier UEBA, and a load test + VPS decision. In **Jan (freeze)**: the final video and rehearsals. Known gaps: payment is simulated (no real PSP), the RAG chat is unavailable when Ollama is not running locally (the assistant degrades gracefully), demo accounts are public by design (`password123` locally; overridable with `DEMO_PASSWORD` in a deployment), and the stack targets self-hosted Docker Compose on a single host/VPS with local OSRM and rate-limited external tiles/geocoding only for map enrichment.

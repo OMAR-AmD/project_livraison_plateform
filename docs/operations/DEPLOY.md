@@ -29,6 +29,9 @@ cp .env.example .env
 #   DB_PASSWORD=<strong password>
 # Optional:
 #   DEMO_PASSWORD=<password for the seeded demo accounts>
+#   PROOF_HMAC_KEY=<SEPARATE secret; rotating JWT_SECRET_KEY must not invalidate old seals>
+#   INFLUX_ENABLED=false (compose default; enabling stores raw unsnapped GPS without purge)
+#   SPRING_PROFILES_ACTIVE=production (disable the demo seeder in a real deployment)
 #   OLLAMA_BASE_URL=... (only if the optional assistant is used)
 ```
 
@@ -69,6 +72,25 @@ On Windows, `powershell -ExecutionPolicy Bypass -File scripts/demo_preflight.ps1
 runs the same checks plus demo logins, Mosquitto TLS reachability, Prometheus
 and the SSE `?token=` rejection check.
 
+**Ports and privacy defaults (P0):** compose binds Postgres (`5432`), Redis
+(`6379`), OSRM (`5000`) and InfluxDB (`8086`) on host `127.0.0.1` only;
+Mosquitto (`8883`) and the management port (`9090`) are already loopback.
+Backend (`8080`) and frontend (`3000`) stay published for the LAN/phone demo;
+remove those mappings behind a reverse proxy. **InfluxDB ingestion is off by
+default** (`INFLUX_ENABLED=false`): when enabled it stores raw, unsnapped GPS
+for every fix with no consent gate or purge — opt in only for the local GPS
+history demo, never for a pilot without consent/snapping/retention. The backend
+container healthcheck calls `GET /api/v1/health` (`curl -fsS`), so it only
+reports healthy after Flyway, the database and the model are ready. Set
+`TZ=Africa/Casablanca` (compose default) so `TrafficModel` rush-hour windows
+match the operating city.
+
+**Proof key warning:** `PROOF_HMAC_KEY` defaults to `JWT_SECRET_KEY` for local
+demo convenience only. In any real deployment set a **separate** proof secret
+(ideally KMS/HSM) with a versioned rotation plan: rotating `JWT_SECRET_KEY`
+otherwise invalidates every historical seal. Before a pilot also disable the
+legacy static handover code and keep a restore drill (see review roadmap).
+
 **Management port:** `127.0.0.1:9090` is published on host loopback only for
 Prometheus scraping and local checks. Never expose it publicly. Postgres
 (`5432`), Redis (`6379`), OSRM (`5000`), InfluxDB (`8086`) and Mosquitto
@@ -99,15 +121,19 @@ API clients need it. Spring uses `forward-headers-strategy: framework`, so
 - **Volumes:** Postgres/Redis data lives in Docker volumes; map data lives in
   `osrm-data/`; InfluxDB has its own volume. Back up what you need before
   replacing a host.
-- **Demo vs real use:** `SPRING_PROFILES_ACTIVE=demo` (the compose default)
-  creates public demo accounts (`password123` or `DEMO_PASSWORD`). For a real
-  deployment, change the demo password or remove the demo profile and create
-  the admin out of band (registration never grants `ADMIN`).
+- **Demo vs real use (P0):** compose defaults `SPRING_PROFILES_ACTIVE=demo`
+  (`${SPRING_PROFILES_ACTIVE:-demo}`). That profile creates public demo
+  accounts (`password123` or `DEMO_PASSWORD`) and re-syncs their password every
+  boot. For a real deployment set `SPRING_PROFILES_ACTIVE=production` (or
+  empty), set a strong `DEMO_PASSWORD` or remove demo accounts, and create the
+  admin out of band (registration never grants `ADMIN`). All data-service
+  ports are loopback-bound in compose; keep it that way or firewall them on a
+  VPS.
 
 ## 6. CI/CD boundary
 
 GitHub Actions (`.github/workflows/ci.yml`) runs four jobs: **Backend** (tests on
-a fresh Postgres + pgvector service, Flyway V1→V2, 273 tests), **Frontend**
+a fresh Postgres + pgvector service, Flyway V1→V2, 279 tests), **Frontend**
 (lint + build), **Frontend auth E2E** (Playwright, 15 checks), and **Container
 images** (builds both images and smoke-tests the compose stack). CI has **no
 deployment step and no cloud-vendor dependency**: deployment is the explicit

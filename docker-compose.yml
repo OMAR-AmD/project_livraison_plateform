@@ -31,7 +31,8 @@ services:
       POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env}"
       POSTGRES_DB: delivery_db
     ports:
-      - "5432:5432"
+      # Bound to host loopback: local tooling can connect, the network cannot.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -54,7 +55,7 @@ services:
     container_name: delivery_redis
     restart: always
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -80,7 +81,7 @@ services:
     container_name: delivery_osrm
     restart: always
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - ./osrm-data:/data
     command: osrm-routed --algorithm mld /data/map.osrm
@@ -95,7 +96,7 @@ services:
     container_name: delivery_influxdb
     restart: always
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USERNAME:-admin}
@@ -213,7 +214,10 @@ services:
       FIELD_COLLECTION_RETENTION_DAYS: "${FIELD_COLLECTION_RETENTION_DAYS:-90}"
       FIELD_COLLECTION_TARGET_RUNS: "${FIELD_COLLECTION_TARGET_RUNS:-150}"
       # GPS time-series store (InfluxDB) — best-effort, never blocks a fix.
-      INFLUX_ENABLED: "true"
+      # PRIVACY: raw (unsnapped) GPS is written whenever this is enabled, with no
+      # consent gate or purge. Off by default; opt in only for the local GPS
+      # history demo, never for a pilot without retention/snapping/consent.
+      INFLUX_ENABLED: "${INFLUX_ENABLED:-false}"
       INFLUX_URL: http://influxdb:8086
       INFLUX_TOKEN: "${INFLUX_TOKEN:-swiftdeliver-influx-token-demo}"
       INFLUX_ORG: "${INFLUX_ORG:-swiftdeliver}"
@@ -236,7 +240,11 @@ services:
       OIDC_JWK_SET_URI: "${OIDC_JWK_SET_URI:-http://keycloak:8080/realms/swiftdeliver/protocol/openid-connect/certs}"
       # The container must not silently keep a localhost-only CORS allowlist.
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}"
-      SPRING_PROFILES_ACTIVE: demo
+      # Demo seeding is opt-in through this override; a real deployment sets
+      # SPRING_PROFILES_ACTIVE=production (or empty) to disable demo accounts.
+      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-demo}"
+      # TrafficModel uses server local time (rush hours 07-09 / 17-19).
+      TZ: "${TZ:-Africa/Casablanca}"
       # Actuator/Prometheus management port (loopback-published by compose).
       MANAGEMENT_PORT: "${MANAGEMENT_PORT:-9090}"
     volumes:

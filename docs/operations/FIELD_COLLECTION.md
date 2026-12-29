@@ -182,6 +182,11 @@ Règles de labellisation :
 
 - Durée par défaut : **90 jours** (`FIELD_COLLECTION_RETENTION_DAYS`).
 - Purge automatique tous les jours à **03:00** (`FieldRetentionJob`).
+- **InfluxDB opérationnel :** dans Compose, l'ingestion Influx est **désactivée
+  par défaut** (`INFLUX_ENABLED=false`). Si elle est activée, elle écrit les
+  coordonnées GPS brutes non arrondies pour chaque fix, sans contrôle de
+  consentement ni purge — ne l'activez pas dans un pilote sans politique de
+  rétention/minimisation dédiée (voir aussi `docs/jury/TECHNOLOGY_DECISIONS.md`).
 - Purge manuelle :
 
 ```sql

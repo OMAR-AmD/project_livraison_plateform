@@ -235,12 +235,15 @@ failed order is representable without being counted as revenue.
 
 ### 4.3 Live tracking
 
-While `IN_TRANSIT`, the courier's browser posts position to
+While `IN_TRANSIT` or `ARRIVED` (P0 fix), the courier's browser posts position to
 `PATCH /courier/deliveries/{id}/location` (or the MQTT/TLS subscriber ingests
 the same fix). The backend writes `livreur:position:{id}` to Redis with a
 **30-second TTL**; clients read the latest marker through the REST location
 endpoints via short polling. The TTL is the signal: once the key expires the
 client is told tracking stopped, so a stale marker can never be presented as live.
+During a concurrent on-tour round (another delivery IN_TRANSIT/ARRIVED), the P0
+multi-stop guard keeps the live marker but skips single-target scoring,
+breadcrumbs and alerts; planned ASSIGNED stops alone do not trigger it.
 
 ### 4.4 Completion and rating
 

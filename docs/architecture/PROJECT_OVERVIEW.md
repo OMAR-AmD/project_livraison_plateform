@@ -543,7 +543,7 @@ pipeline validation, not field performance).**
 | :--- | :--- |
 | Shipped model (v2) | 120 trees, threshold **0.775**, `synthetic=true` |
 | Java↔Python parity | worst diff **2.2e-16** (pinned by `TrajectoryFraudModelTest`) |
-| External noisy holdout (218 OSRM runs) | precision **0.647** / recall **0.530** / F1 **0.583** |
+| Independent-seed synthetic noisy holdout (218 OSRM runs) | precision **0.647** / recall **0.530** / F1 **0.583** |
 | 95% cluster-bootstrap CI (v2) | precision [0.593, 0.701], recall [0.484, 0.579], F1 [0.543, 0.622] |
 | Teleport / sprint / drift-then-vanish | **100%** / **73.5%** / **55.0%** per-fix recall |
 | Loop (v2 retrained) | **33.9%** per-fix recall (up from 0.3%; still weakest) |

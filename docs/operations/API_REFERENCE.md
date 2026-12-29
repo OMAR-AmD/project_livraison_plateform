@@ -225,15 +225,26 @@ Advances an assigned delivery. Valid targets: `ASSIGNED`, `IN_TRANSIT`,
 
 ### `PATCH /courier/deliveries/{id}/location`
 Broadcasts the courier's position for one delivery. Requires the delivery to be
-assigned to the caller and `IN_TRANSIT`. Writes the latest position to Redis
-with a 30-second TTL (read by the REST location endpoints via short polling),
-scores the fix with the in-process trajectory model, and optionally records it
-in InfluxDB.
+assigned to the caller and in `IN_TRANSIT` or `ARRIVED`. Writes the latest
+position to Redis with a 30-second TTL (read by the REST location endpoints via
+short polling), scores the fix with the in-process trajectory model, and
+optionally records it in InfluxDB (off by default in Compose).
+
+**Multi-stop guard (known v2 limitation):** if the courier has another delivery
+on tour (`IN_TRANSIT` or `ARRIVED`; planned `ASSIGNED` stops alone do not
+trigger the guard), the single-target model and route breadcrumb are skipped
+for this fix: only the latest position is stored, and the admin integrity panel
+marks `TRAJECTORY_ANOMALY` / `ROUTE_DEVIATION` as `UNAVAILABLE` (multi-stop
+note). This avoids flagging honest interleaved rounds against one drop-off; a
+proper multi-stop-aware model is post-exam work. A single on-tour delivery can
+still be scored while other orders are merely `ASSIGNED`.
 
 * **Body**: `{ "latitude": 33.5731, "longitude": -7.5898, "source": "FIELD" }`
   `source` is optional and defaults to `FIELD`; the dashboard simulator sends
   `SIMULATED`, which is stored but never counted toward the 150 field runs.
-  See [`FIELD_COLLECTION.md`](FIELD_COLLECTION.md).
+  `source` is client-supplied provenance metadata, not a cryptographic
+  attestation — a pilot must not trust it for field eligibility without a
+  server-enforced field mode/attestation. See [`FIELD_COLLECTION.md`](FIELD_COLLECTION.md).
 
 ### `GET /courier/deliveries/optimize?lat=..&lng=..`
 Solves the round for the courier's `ASSIGNED` + `IN_TRANSIT` deliveries.
@@ -370,15 +381,19 @@ negative (false alarm), `ESCALATED` → pending. Rows are listed by
 `scripts/trajectory_reviews_export.sql`.
 
 ### `GET /admin/deliveries/{id}/integrity-signals`
-Rule-based independent evidence for one delivery, independent of the movement
-model. Each signal carries a `code`, `label`, `state` (`RAISED`, `CLEAR`,
-`NEUTRAL`, `UNAVAILABLE`) and a human-readable `detail`; the response also has
-`raised[]`, `raisedCount` and `availableCount`.
+Rule-based evidence for one delivery, **separate from but not mutually
+independent of** the movement model (several signals read the same GPS data).
+Each signal carries a `code`, `label`, `state` (`RAISED`, `CLEAR`, `NEUTRAL`,
+`UNAVAILABLE`) and a human-readable `detail`; the response also has `raised[]`,
+`raisedCount` and `availableCount`. While the courier has another delivery on
+tour (IN_TRANSIT/ARRIVED — multi-stop round), `TRAJECTORY_ANOMALY` and
+`ROUTE_DEVIATION` are `UNAVAILABLE` with an explicit multi-stop explanation (v2
+limitation). Planned ASSIGNED stops alone do not trigger the guard.
 
 | Signal | Source | Raised when |
 |---|---|---|
-| `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` OR one fix ≥0.97) |
-| `ROUTE_DEVIATION` | Redis breadcrumb trail vs OSRM route | furthest fix > 400 m off-route, or path > 1.8× the OSRM distance |
+| `TRAJECTORY_ANOMALY` | Redis score trail + `RunRule` | run rule fired (`k=3` OR one fix ≥0.97); UNAVAILABLE during a multi-stop round |
+| `ROUTE_DEVIATION` | Redis breadcrumb trail vs OSRM route | furthest fix > 400 m off-route, or path > 1.8× the OSRM distance; UNAVAILABLE during a multi-stop round |
 | `COMPLETION_DISTANCE` | sealed proof `proofDistanceM` | completed > 500 m from the dropoff |
 | `HANDOVER_CODE` | `codeVerified` on the seal | clear if a code was verified; neutral if proximity rule applied |
 | `PROOF_SEAL` | HMAC re-derivation via `getProof` | marked `DELIVERED` without a seal, or seal mismatch |
@@ -471,7 +486,13 @@ Accounts with the `LIVREUR` role.
 ## 🔔 Notifications
 *Require `Authorization: Bearer <token>`. The SSE stream is consumed with
 `fetch()` so the JWT stays in the `Authorization` header; query-string tokens
-(`?token=`) are rejected.*
+(`?token=`) are rejected. An open SSE stream is not re-validated mid-stream
+(it survives logout/expiry until the 1 h emitter timeout).*
+
+**Alert routing (P0):** when the trajectory run rule fires, the backend
+notifies **ADMIN users only** (internal triage notification). Clients are not
+told that a delivery is “under review” before a human review decision; this
+removes premature stigma/alarm at ~8% base-rate precision.
 
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
