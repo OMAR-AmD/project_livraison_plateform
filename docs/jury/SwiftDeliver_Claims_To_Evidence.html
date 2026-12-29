@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SwiftDeliver — Claims-to-Evidence (soutenance P0)</title>
+<style>
+  @page { size: A4 portrait; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1c2733; margin: 0; font-size: 7.15pt; line-height: 1.19; }
+  h1 { color: #0f2742; font-size: 15pt; margin: 0 0 2px; border-bottom: 2.5px solid #0b6e6e; padding-bottom: 3px; }
+  .meta { color: #5b6875; font-size: 7pt; margin: 2px 0 5px; }
+  .legend { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 5px; font-size: 6.7pt; }
+  .badge { display: inline-block; padding: 0.5px 5px; border-radius: 8px; border: 1px solid #c9d5df; font-weight: 700; font-size: 6.4pt; letter-spacing: .2px; }
+  .m { background: #e8f5ec; border-color: #9dccb0; color: #1e6b42; }
+  .s { background: #fff4da; border-color: #e2c078; color: #8a5d00; }
+  .a { background: #e6f2f2; border-color: #9fc7c7; color: #0b5d5d; }
+  .n { background: #fbe8e8; border-color: #e0aaaa; color: #8b2222; }
+  .l { background: #eef1f4; border-color: #bcc8d2; color: #3d4a56; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead { display: table-header-group; }
+  th { background: #0f2742; color: #fff; text-align: left; padding: 3px 4px; font-size: 6.8pt; border: 1px solid #0f2742; }
+  td { padding: 2.3px 4px; border: 1px solid #d4dee6; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f9fb; }
+  td.claim { font-weight: 700; color: #0f2742; }
+  td.status { font-weight: 700; font-size: 6.3pt; white-space: nowrap; }
+  tr { page-break-inside: avoid; }
+  .mcell { background: #e8f5ec !important; color: #1e6b42 !important; }
+  .scell { background: #fff4da !important; color: #8a5d00 !important; }
+  .acell { background: #e6f2f2 !important; color: #0b5d5d !important; }
+  .ncell { background: #fbe8e8 !important; color: #8b2222 !important; }
+  .ok { margin-top: 4px; border: 1px solid #e3b1b1; border-left: 3.5px solid #a83232; background: #fdf0f0; padding: 4px 6px; font-size: 6.9pt; }
+  code { font-family: Consolas, monospace; font-size: 6.6pt; background: #eef2f6; padding: 0 1.5px; }
+  .small { color: #5b6875; font-size: 7.1pt; }
+</style>
+</head>
+<body>
+
+<h1>SwiftDeliver — Claims-to-Evidence (fiche soutenance)</h1>
+<div class="meta">Révision P0 · commit <code>01fbcab</code> · 29 décembre 2026 · à utiliser avec le dossier 62 pages et les slides · aucune donnée terrain n’est revendiquée</div>
+
+<div class="legend">
+  <span class="badge m">MESURÉ</span> exécuté localement / preuve reproductible
+  <span class="badge s">SYNTHÉTIQUE</span> données simulées / holdout non terrain
+  <span class="badge a">ALGÈBRE</span> calcul à partir d’hypothèses explicites
+  <span class="badge n">NON FAIT</span> limite ou travail post-soutenance
+</div>
+
+<table>
+  <colgroup><col style="width:24%"><col style="width:60%"><col style="width:16%"></colgroup>
+  <thead><tr><th>Affirmation</th><th>Preuve / portée exacte</th><th>Statut</th></tr></thead>
+  <tbody>
+    <tr><td class="claim">Plateforme bout-en-bout</td><td>Devis OSRM → commande → paiement simulé → auto-dispatch OR-Tools → suivi live → handover → sceau HMAC → revue admin. Vérifié par le rehearsal UI + API.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">279 tests backend, 0 échec</td><td>Exécutés localement avec OSRM. En CI : 278/279, le test de dispatch OSRM étant skippé faute de service OSRM. 4 jobs CI verts, run <code>52604371562</code>.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">Preflight & rehearsal P0</td><td><code>demo_preflight.ps1</code> : ALL CHECKS PASSED (7 services, 120 arbres, OSRM, Prometheus, logins, SSE token rejeté). Rehearsal complet : 15/15, ~103 s ; assistant chaud 0,3 s.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">Scripts ciblés verts</td><td>Auth hardening 11/11 · preuve 23/23 · handover 12/12 · panel fraude 17/17 · auth E2E mocké 15/15. Exécutés le 29 déc. 2026 sur P0.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">Runtime du modèle</td><td>120 arbres, seuil 0,775, 1,5 Mo gz JSON en Java ; 23 µs/fix (~43 450/s), chargement ~552 ms ; parité Java/Python : écart max 2,2e-16.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">Performance du holdout bruité</td><td>60 honnêtes + 158 fraude (4 patterns ; PARKED_FAR absent) : P 0,647 · R 0,530 · F1 0,583 (IC95 F1 0,543–0,622). Holdout réutilisé pour v1/v2 → optimiste.</td><td class="status scell">SYNTHÉTIQUE</td></tr>
+    <tr><td class="claim">Règle de run : TPR 81,6 %, FPR 9,5 %</td><td>k=3 fixes consécutifs OU 1 fix ≥0,97 ; audit 98 fraude / 400 honnêtes : TPR 80/98, FPR 38/400. 0,97 choisi après inspection du seed de tuning, non pré-enregistré ; IC95 TPR ~73–88 %, FPR ~7,0–12,8 %.</td><td class="status scell">SYNTHÉTIQUE</td></tr>
+    <tr><td class="claim">Base rates : 8,0 / 31,1 / 68,2 %</td><td>Précision algébrique à 1 % / 5 % / 20 % de prévalence ; ~11,5 faux positifs par vrai positif ; ~9,4 fausses alertes / 100 livraisons honnêtes ; ~94 fausses alertes + ~8 vraies / 1 000 livraisons à 1 % (~5 h de revue à 3 min).</td><td class="status acell">ALGÈBRE</td></tr>
+    <tr><td class="claim">Incertitude d’échantillonnage</td><td>Intervalles de Wilson calculés sur les comptes de la règle de run ; ne couvre pas le biais de sélection du holdout ni la variabilité réelle du terrain.</td><td class="status acell">ALGÈBRE</td></tr>
+    <tr><td class="claim">Validation terrain : 0/150</td><td>Aucun run réel collecté ; précision, rappel, FPR et dérive réels sont inconnus. Le pipeline field passif existe mais le pilote réel est bloqué (légal, consentement, protocole).</td><td class="status ncell">NON FAIT</td></tr>
+    <tr><td class="claim">Pilote 150 runs naturels</td><td>À 1 % de prévalence : ~1,5 positif attendu, ~22 % de chance de zéro → rappel inmesurable sans set STAGED consenti séparé. Protocole doit séparer naturel (FPR/usabilité) et STAGED (sensibilité).</td><td class="status acell">ALGÈBRE</td></tr>
+    <tr><td class="claim">8 contrôles d’intégrité</td><td>Contrôles séparés, pas indépendants : plusieurs partagent le GPS. PROOF_SEAL mesure l’intégrité d’enregistrement, pas le comportement ; le rating est contextuel ; l’historique livreur n’a pas de décroissance.</td><td class="status lcell">LIMITE</td></tr>
+    <tr><td class="claim">Multi-stop guard P0</td><td>Si une autre livraison est IN_TRANSIT/ARRIVED pour le même livreur : position live stockée, scoring/breadcrumbs/alertes suspendus ; TRAJECTORY_ANOMALY et ROUTE_DEVIATION = UNAVAILABLE. Les arrêts ASSIGNED seuls ne déclenchent pas le guard ; pas d’état PICKED_UP (F2/F3).</td><td class="status lcell">LIMITE</td></tr>
+    <tr><td class="claim">Preuve HMAC v2</td><td>Lie <code>v2|delivery|courier|client|lat|lng|timestamp|prevHash</code> + chaîne/tombstones. Ne lie pas <code>code_verified</code>, <code>proof_distance_m</code>, coordonnées de dépôt. Clé <code>PROOF_HMAC_KEY</code> par défaut = secret JWT ; ancre externe inactive (<code>DEPLOY_URL</code> unset) ; code statique legacy accepté ; preuve d’intégrité ≠ livraison physique.</td><td class="status ncell">NON FAIT</td></tr>
+    <tr><td class="claim">Traces & GPS</td><td>Redis : 120 points / 6 h ; pas de timestamp/accuracy appareil ; source déclarée par le client (défaut FIELD) ; le baseline se déclenche après 3 runs FIELD et doit être gaté consentement. InfluxDB : ingestion OFF par défaut ; si activé = GPS brut non snappé sans rétention/consentement.</td><td class="status lcell">LIMITE</td></tr>
+    <tr><td class="claim">Sécurité : bons fondamentaux</td><td>ABAC + 403 non révélant (IDOR testé), tokenVersion, throttle handover 5/livraison + 20/livreur/15 min fail-closed, constant-time, MQTT TLS 8883 + ACL, SSE header-only, OIDC PKCE S256 + RP logout, secrets fail-fast, conteneurs non-root/read-only, ports loopback.</td><td class="status mcell">MESURÉ</td></tr>
+    <tr><td class="claim">Sécurité : dettes restantes</td><td>JWT dans localStorage + CSP unsafe-inline/eval ; SSE peut survivre ≤1 h au logout ; single-instance (RunState, SSE, limiteur en mémoire) ; pas de backups/restore, SAST/SCA/SBOM ; XFF aveugle et pas de rate-limit global ; OIDC email_verified non imposé.</td><td class="status ncell">NON FAIT</td></tr>
+    <tr><td class="claim">Findings F1–F7 des revues</td><td>F1 inscription livreur ouverte / pas de validation ; F2 pas d’état PICKED_UP ; F3 guard manque le trajet vers le pickup suivant ; F4 preuves qui expirent / faux CLEAR ; F5 code optionnel = livraison depuis un bureau ; F6 hard delete détruit les commandes payées ; F7 dispatch séquentiel possible et objectif biaisé. Non corrigés en P0.</td><td class="status ncell">NON FAIT</td></tr>
+    <tr><td class="claim">Production & pilote</td><td>Revues externes : production 6–8,5/20, pilote non prêt en l’état ; académique 16–16,5/20. Pas de DPIA/CNDP/Law 09-08, pas d’accès livreur à ses flags, pas d’appel, pas de sanction automatisée.</td><td class="status ncell">NON FAIT</td></tr>
+    <tr><td class="claim">Performances locales</td><td>Lecture 1 175 req/s (p95 11,5–16,9 ms) ; Influx direct 1 053,7 pts/s (p95 16,2 ms) ; idle ~1,6 GiB (OSRM 777 MiB) ; images backend 707 Mo / frontend 225 Mo. Mesures laptop, pas charge fermée ni soak.</td><td class="status mcell">MESURÉ</td></tr>
+  </tbody>
+</table>
+
+<div class="ok"><b>Règle d’or à la soutenance :</b> ne jamais dire « détecteur de fraude validé », « probabilités calibrées », « 8 signaux indépendants », « le sceau prouve que le colis a été livré » ou « prêt pour la production ». Dire : <b>triage d’anomalies pour revue humaine</b>, <b>0/150 runs terrain</b>, <b>métriques synthétiques modestes</b>, <b>preuve d’intégrité d’enregistrement</b>, <b>limites documentées et feuille de route explicite</b>.</div>
+
+</body>
+</html>

@@ -302,6 +302,17 @@ async function main() {
     }
     endPhase(pLive, `assigned to ${courierEmail || '—'}`);
 
+    // P0 multi-stop guard: the fresh order above is still IN_TRANSIT on one
+    // courier. verify_fraud_panel.js runs honest/fraud probes on courier1 and
+    // courier2, so release the live order first; otherwise the guard suppresses
+    // single-target scoring and the probe records no trail.
+    if (orderId) {
+      const adminCleanup = await auth('admin@swift.com');
+      const released = await api(`/admin/deliveries/${orderId}`, adminCleanup, { method: 'DELETE' });
+      console.log(`  released live-tracking order ${orderId.slice(0, 8)} before fraud probes: HTTP ${released.status}`);
+      orderId = null;
+    }
+
     // ================= 4. AI FRAUD =========================================
     const pFraud = startPhase('4. AI movement integrity (scripted trajectories + fleet panel)');
     const tFraud = now();

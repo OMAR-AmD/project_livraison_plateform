@@ -203,8 +203,9 @@ export default function FraudTrailModal({ isOpen, onClose, delivery, trail, full
                     The model rated {trail.flaggedFixes} of {trail.totalFixes}{' '}
                     position updates above its {Math.round((fullTrail?.threshold ?? 0) * 100)}%
                     threshold. The run is flagged because three updates in a row
-                    were above it, or a single update scored 97% or more. The
-                    client has been told their delivery proof is under review.
+                    were above it, or a single update scored 97% or more.
+                    Automatic alerts go to administrators only; the client is
+                    not notified before a human decision.
                   </p>
                 )}
 

@@ -87,7 +87,7 @@
   <li><b>Influx GPS history is empty unless <code>INFLUX_ENABLED=true</code></b> (off by default). Skip that panel or opt in explicitly before the demo; never enable for a pilot without consent/snapping/retention.</li>
   <li>Client no longer gets an automatic “under review” notification; alerts go to admins only. <code>ARRIVED</code> keeps broadcasting location; sealed deliveries cannot be reassigned/unassigned; deletion leaves a tombstone.</li>
   <li>Offline coordinates: pickup <code>33.58910, -7.63110</code>, drop-off <code>33.57310, -7.58980</code> (pasting them needs no Nominatim; ~5.7 km OSRM route).</li>
-  <li>P0 verification already passed: preflight all pass; auth 11/11; proof 23/23; handover 12/12; fraud panel 17/17; auth E2E 15/15. Full timed <code>rehearse_demo.js</code> still to run with <b>Ollama + models warm</b> (chat phase); then record the 3–5 min backup video and test it offline.</li>
+  <li>P0 verification passed on 29 Dec: preflight all pass; full timed <code>rehearse_demo.js</code> <b>15/15, ~103 s</b> (Ollama warm, assistant 0.3 s); auth 11/11; proof 23/23; handover 12/12; fraud panel 17/17; auth E2E 15/15. Multi-stop caveat: release/finish the live-tracking order before running fraud probes (<code>rehearse_demo.js</code> now does this automatically). Then record the 3-5 min backup video and test it offline.</li>
   <li>Local stack state: backend local JWT mode (OIDC disabled), Keycloak stopped, Mosquitto TLS on 8883, Influx ingestion off, data services loopback-bound. Book a fresh order per demo (simulator auto-delivers).</li>
 </ul>
 

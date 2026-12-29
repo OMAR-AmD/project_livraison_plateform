@@ -307,11 +307,18 @@ it runs `verify_auth_hardening.js` and `verify_proof.js`, books a fresh order by
 driving the real booking UI, starts the courier simulation, watches the client
 map go Live, runs `verify_fraud_panel.js` with `KEEP=1`, checks the admin panel
 tags and the score-curve modal, then asks the assistant a question. It cleans up
-its own orders at the end and prints a per-phase timeline. Last recorded run:
-**14/14 checks, ~106 s total** (pre-P0 stack). On the P0 revision the component
-verifications pass (preflight all pass, auth 11/11, proof 23/23, handover 12/12,
-fraud panel 17/17); re-run the full `node rehearse_demo.js` with Ollama running
-before the exam — timings vary by machine and routing latency.
+its own orders at the end and prints a per-phase timeline. **P0 revision run
+(29 Dec 2026): 15/15 checks, ~103 s total** with Ollama warm (assistant 0.3 s;
+booking quote 0.1 s, dispatch 2.1 s, live 4.5 s, fraud panel 17/17). Component
+verifications also pass: preflight all pass, auth 11/11, proof 23/23, handover
+12/12, fraud panel 17/17, auth E2E 15/15.
+
+**P0 multi-stop guard caveat:** the fresh live-tracking order sits `IN_TRANSIT`
+on one courier. Running the fraud probes on that courier while it is on tour
+makes the guard suppress single-target scoring (the probe records no trail).
+`rehearse_demo.js` now releases (deletes) the live-tracking order before the
+fraud phase; in a manual demo, finish/delete the live order first or use
+couriers with no other on-tour delivery.
 
 ---
 
@@ -342,3 +349,9 @@ before the exam — timings vary by machine and routing latency.
    `scripts/demo_preflight.ps1` every morning and keep an offline backup video.
    Public tiles/geocoding can be unavailable — the coordinate fallback is in
    `docs/jury/OFFLINE_DEMO.md`.
+9. **Multi-stop guard vs. fraud probes on P0.** A fresh live order left
+   `IN_TRANSIT` on `courier2` made the fraud probe on `courier2` record 0/0
+   (guard suppresses scoring). The rehearsal now deletes its live order before
+   the fraud phase; do the same if running the scripts manually in sequence.
+   `verify_fraud_panel.js` itself uses two different couriers (`courier1`
+   honest, `courier2` fraud).

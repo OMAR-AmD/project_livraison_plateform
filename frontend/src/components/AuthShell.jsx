@@ -53,7 +53,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
 
           <dl className="mt-12 max-w-sm space-y-6">
             {[
-              ['45 min', 'Maximum promised transit time, enforced by the router and the booking form alike'],
+              ['45 min', 'Maximum pickup-to-drop-off route time, checked by the router and booking form'],
               ['0', 'External services required at runtime'],
               ['3 roles', 'Clients, couriers and administrators, each with their own workspace'],
             ].map(([stat, caption]) => (
