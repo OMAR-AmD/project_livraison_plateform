@@ -81,7 +81,7 @@
   <div>
     <div class="meta">
       <div><b>Dossier date:</b> 29 December 2026 (P0 post-review revision)</div>
-      <div><b>Code baseline:</b> commit <code>1d17453</code> + P0 review fixes (branch <code>main</code>)</div>
+      <div><b>Code baseline:</b> commit <code>01fbcab</code> (P0 revision on top of <code>1d17453</code>, branch <code>main</code>)</div>
       <div><b>Project type:</b> academic capstone / prototype (not production-ready; pilot not yet ready as designed)</div>
       <div><b>Deployment:</b> local-first, self-hosted Docker Compose (no cloud-vendor dependency)</div>
       <div><b>Backend tests:</b> 279 passing (Maven, CI on fresh DB)</div>
@@ -121,7 +121,7 @@
     </tbody>
   </table>
   <div class="warn"><b>Context matters.</b> The project was built by a solo developer under an academic deadline with zero budget, on a laptop, with a local-first demo requirement. Judge it against that context while still identifying what would be required for real-world production.</div>
-  <div class="callout"><b>Revision note — 29 Dec 2026 (P0 post-review fixes):</b> after two independent external reviews (panel scores 14–16/20; academic ~15.5–16/20; production ~6–8.5/20), this revision fixes: client alerts replaced by <b>admin-only</b> run-rule notifications; sealed deliveries can no longer be reassigned; <code>ARRIVED</code> accepts location broadcasts (matching the UI); a <b>multi-stop guard</b> suppresses single-target signals during concurrent on-tour stays (IN_TRANSIT/ARRIVED); Compose binds data ports to loopback, sets Casablanca TZ, makes the demo profile overridable, turns InfluxDB ingestion off by default, and probes <code>/api/v1/health</code>; over-claims and draft leftovers were corrected. Remaining post-exam gaps are explicitly listed in §§12–13.</div>
+  <div class="callout"><b>Revision note — 29 Dec 2026 (P0 post-review fixes):</b> after two independent external reviews (prior scores intentionally omitted so this evaluation stays independent), this revision fixes: client alerts replaced by <b>admin-only</b> run-rule notifications; sealed deliveries can no longer be reassigned; <code>ARRIVED</code> accepts location broadcasts (matching the UI); a <b>multi-stop guard</b> suppresses single-target signals during concurrent on-tour stays (IN_TRANSIT/ARRIVED); Compose binds data ports to loopback, sets Casablanca TZ, makes the demo profile overridable, turns InfluxDB ingestion off by default, and probes <code>/api/v1/health</code>; over-claims and draft leftovers were corrected. Remaining post-exam gaps are explicitly listed in §§12–13 and in Appendix D.</div>
 </section>
 
 <!-- ============================ TOC ============================ -->
@@ -145,6 +145,7 @@
     <div><a href="#s15">15. Appendix A — API catalogue</a></div>
     <div><a href="#s16">16. Appendix B — Environment, commands, glossary</a></div>
     <div><a href="#s17">17. Appendix C — Copy-paste evaluation prompt</a></div>
+    <div><a href="#s18">18. Appendix D — Things to remember (memory sheet)</a></div>
   </div>
   <div class="callout"><b>One-sentence summary for calibration:</b> SwiftDeliver is a feature-rich academic delivery platform whose strongest intellectual assets are an honest human-in-the-loop integrity-triage layer (8 separate rule-based checks — several share GPS — + synthetic Random Forest with disclosed limits), a real cryptographic proof-of-delivery chain, and unusually thorough documentation/testing for a solo project; its main weaknesses are the absence of field data, moderate model performance at low base rates, single-instance operations, and some breadth-vs-depth and maturity trade-offs.</div>
 </section>
@@ -1079,7 +1080,7 @@ init.sql                     CREATE EXTENSION IF NOT EXISTS vector (fresh local 
       <tr><td><b>Container images</b></td><td>Builds backend + frontend images; starts real containers with CI Postgres/Redis; asserts: model in backend image; refuses boot without signing key; real DB schema via Flyway; admin login works; logout revokes (200→403); failed-login burst gives 429; <code>/api/v1/health</code> 200 with <code>fraudModel:loaded</code> and positive trees; malformed request 400; compose config refuses empty <code>JWT_SECRET_KEY</code>; compose config valid with secrets; reports image sizes.</td></tr>
     </tbody>
   </table>
-  <p class="small">No deployment step and no cloud-vendor dependency (Render removed). Latest green run on <code>1d17453</code>: run <code>52282154330</code> — all 4 jobs success (Container images first attempt hit a transient Maven Central HTTP 429 during <code>dependency:go-offline</code>; rerun of the failed job passed without code change).</p>
+  <p class="small">No deployment step and no cloud-vendor dependency (Render removed). Latest green CI run on the P0 revision (<code>01fbcab</code>): run <code>52604371562</code> — all 4 jobs success (Backend, Frontend, Frontend auth E2E, Container images). Local full backend suite: 279 tests, 0 failures (CI has no OSRM service, so the single dispatch-routing test skips there).</p>
 
   <h2>10.4 Measured performance &amp; footprint summary</h2>
   <table>
@@ -1563,7 +1564,58 @@ Your tasks:
 
 Output format: Markdown with headings matching tasks 1-11; use tables for scores, risks, and the action plan; be direct, specific, and calibrated (no flattery, no generic advice). Do not invent facts not in the dossier; if something is ambiguous, say so and explain how you interpreted it. Treat the authors' declared limitations as honest disclosures but still judge their materiality.</pre>
   </div>
-  <div class="ok"><b>End of dossier.</b> This file (HTML source + PDF) is self-contained; it was generated from the repository state at commit <code>1d17453</code> plus the P0 post-review fixes and the project's measured evidence as of 29 December 2026. Any future changes to the code invalidate the figures; re-check against code when the repository is available. Remaining post-exam work is explicitly listed in §§12–13.</div>
+  <div class="ok"><b>End of dossier.</b> This file (HTML source + PDF) is self-contained; it was generated from repository state at commit <code>01fbcab</code> (P0 revision on top of <code>1d17453</code>) and the project's measured evidence as of 29 December 2026. Any future changes to the code invalidate the figures; re-check against code when the repository is available. Remaining post-exam work is explicitly listed in §§12–13 and Appendix D.</div>
+</section>
+
+<!-- ============================ 18. APPENDIX D — MEMORY SHEET ============================ -->
+<section class="chapter" id="s18">
+  <h1>18. Appendix D — Things to remember (memory sheet)</h1>
+  <p class="small">One-page revision sheet for the presenter and for the evaluating AI. Everything here is detailed and sourced in the sections above; use this as the quick fact-check before answering questions or starting a new evaluation.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>What the project is</h4>
+      <ul class="small">
+        <li><b>SwiftDeliver</b> — last-mile delivery platform, Casablanca; roles <b>Client / Courier (Livreur) / Admin</b>.</li>
+        <li><b>Value:</b> transparent server-side OSRM pricing, constrained OR-Tools auto-dispatch, live tracking, rotating handover code + HMAC seal chain/tombstones, human-reviewed trajectory anomaly triage, opt-in field-data pipeline.</li>
+        <li><b>Flow:</b> quote (real road distance) → create unpaid → simulated card pay → auto-dispatch → IN_TRANSIT → [ARRIVED] → DELIVERED (proximity ≤500 m or 6-digit 30 s rotating code) → HMAC seal → admin review/audit.</li>
+        <li><b>Stack:</b> Java 17 / Spring Boot 3.4.1 modular monolith; Next.js 14 + React 18 (JS); PostgreSQL 15 + pgvector + Flyway V1→V2; Redis 7; OSRM; OR-Tools 9.10; optional InfluxDB (off by default), Mosquitto MQTT/TLS (per-courier ACL), Keycloak 26 (PKCE + RP logout), Ollama assistant. Self-hosted Docker Compose, 7 services by default, no Render/cloud vendor.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Verified numbers (don't confuse them)</h4>
+      <ul class="small">
+        <li><b>279 backend tests, 0 failures</b> locally; <b>4 CI jobs green</b> (run 52604371562 on <code>01fbcab</code>); auth E2E 15/15; preflight all pass.</li>
+        <li><b>AI model v2:</b> 120 trees, depth 12, leaf 5, <b>threshold 0.775</b>, 1.5 MB gz JSON in Java, <code>synthetic=true</code>; parity worst diff <b>2.2e-16</b>; 23 µs/fix, ~43,450/s; cold load ~552 ms.</li>
+        <li><b>Classes/datasets:</b> internal 60 honest + <b>150</b> fraud (5 patterns incl. PARKED_FAR 30/30); noisy holdout 60 honest + <b>158</b> fraud (4 patterns; PARKED_FAR absent); run-rule audit <b>98</b> fraud + <b>400</b> honest (tune seed 111, report seed 222 + 400 fresh; 0.97 hard-coded after inspecting tune candidates). Field <b>0/150</b>.</li>
+        <li><b>Headline metrics (synthetic, independent-seed holdout):</b> precision <b>0.647</b>, recall <b>0.530</b>, F1 <b>0.583</b> (95% CI F1 0.543–0.622); run rule TPR <b>80/98 = 81.6%</b>, FPR <b>38/400 = 9.5%</b>.</li>
+        <li><b>Base rates (algebra):</b> precision <b>8.0%</b> at 1%, <b>31.1%</b> at 5%, <b>68.2%</b> at 20%; ~9.4 false alerts/100 honest deliveries; sampling intervals wide (TPR ≈73–88%, FPR ≈7.0–12.8%); not calibration/field proof.</li>
+        <li><b>Load:</b> read 1,175 req/s p95 11.5–16.9 ms; Influx direct write 1,053.7 pts/s p95 16.2 ms; idle ~1.6 GiB (OSRM 777 MiB); backend image 707 MB, frontend 225 MB.</li>
+      </ul>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Must-remember point</th><th>Correct precise answer</th></tr></thead>
+    <tbody>
+      <tr><td><b>Is it fraud detection?</b></td><td><b>No.</b> It scores movement anomalies for <b>human review</b>; “fraud” is a human conclusion. 0/150 field runs; synthetic data only; complete eval &amp; limits disclosed.</td></tr>
+      <tr><td><b>8 signals independent?</b></td><td><b>No — separate checks independent of the model, but several share GPS.</b> Proof seal detects record tampering, not courier behaviour; handover code is context (forwardable); completion distance may be legitimate with a code; courier history has no decay yet.</td></tr>
+      <tr><td><b>Who sees an alert?</b></td><td><b>Admins only</b> (P0). Client never sees “under review” before human review; alert cooldown 10 min/delivery.</td></tr>
+      <tr><td><b>Multi-stop rounds</b></td><td>Model/route deviation assume one target. <b>P0 guard:</b> while courier has another delivery <b>on tour</b> (IN_TRANSIT/ARRIVED; planned ASSIGNED alone does not trigger), only live position is stored; scoring/breadcrumbs skipped; TRAJECTORY_ANOMALY &amp; ROUTE_DEVIATION = UNAVAILABLE. True multi-stop-aware model is post-exam.</td></tr>
+      <tr><td><b>Proof seal scope</b></td><td>HMAC-SHA256 binds v2|delivery|courier|client|lat|lng|timestamp|prevHash (GENESIS first) + chain/tombstones. <b>Does NOT bind</b> code_verified, proof_distance_m, drop-off coords. Proves integrity of signed record, <b>not</b> physical delivery. Key <code>PROOF_HMAC_KEY</code> defaults to JWT secret (rotate risk); legacy static code still accepted; anchor <b>inactive</b> (no DEPLOY_URL); seal v3 + separate key post-exam.</td></tr>
+      <tr><td><b>Sealed records</b></td><td>Cannot be re-sealed, unassigned or reassigned (P0); client/admin deletion writes signed tombstone; chain stays verifiable.</td></tr>
+      <tr><td><b>ARRIVED / location</b></td><td>Location broadcasts accepted in <b>IN_TRANSIT or ARRIVED</b> (P0 fix). Simulator never auto-seals ARRIVED.</td></tr>
+      <tr><td><b>Trail limits / GPS timing</b></td><td>Redis score/path trails: <b>120 points, 6 h</b> (20 min at 10 s cadence; less at faster cadence) vs 45-min promise; only route deviation snapshot persisted. No device timestamp/accuracy → buffered bursts can look like sprint/teleport. Source label is client-supplied (defaults FIELD), not attestation. All post-exam/pilot fixes.</td></tr>
+      <tr><td><b>Security strengths</b></td><td>ABAC ownership + non-revealing 403 (IDOR tested); JWT <code>tokenVersion</code> revocation; rotating 6-digit code (30 s ±1 step, constant-time, Redis atomic throttle 5/delivery + 20/courier per 15 min fail-closed); MQTT TLS-only 8883 + backend read-only + per-courier username UUID ACL; SSE header-only (no ?token=); OIDC PKCE + RP logout verified; management port 9090 loopback; no default JWT/DB secrets; non-root/read-only containers.</td></tr>
+      <tr><td><b>Security/privacy debts</b></td><td>JWT in localStorage + CSP allows unsafe-inline/eval; SSE not revalidated mid-stream (≤1 h); login limiter trusts first X-Forwarded-For; no global rate limit; OIDC email_verified not enforced; MQTT demo password/no mTLS; Influx ingestion off by default but raw unsnapped GPS/no consent or purge when enabled; operational DB indefinite; no DPIA/CNDP/Law 09-08; worker appeal/own-flag view absent.</td></tr>
+      <tr><td><b>Pilot readiness</b></td><td><b>Not yet ready as designed</b> for a 150-run validation (150 → ~1.5 positives, ~22% chance zero; recall unmeasurable without separate consented STAGED anomalies). Shadow-mode false-alert/usability study feasible after: CNDP/Law 09-08/DPIA, notice/appeal/no-sanction, Influx gating/off, seal v3/key separation, device timestamps/source trust, durable trails, backups/restore, pre-registration, two blind annotators, split by courier/time.</td></tr>
+      <tr><td><b>Tech choices</b></td><td>Not “proven optimal”. Justified: modular monolith, Postgres+Flyway, Redis, OSRM, OR-Tools, in-process RF JSON (23 µs), REST polling at pilot scale, Next.js. Debatable/over-sized: InfluxDB (privacy + ops, no retention; benchmark vs Timescale), MQTT optional breadth, Spring AI 1.0.0-M4 milestone, 707 MB image, JS/TS debt. Reduce/prepare post-exam.</td></tr>
+      <tr><td><b>Demo reminders</b></td><td>Run <code>demo_preflight.ps1</code> (all pass); use two couriers for <code>verify_fraud_panel.js</code> (honest courier1 / fraud courier2); Influx GPS history empty unless <code>INFLUX_ENABLED=true</code>; fresh order per demo; offline coordinates <b>33.58910, -7.63110 → 33.57310, -7.58980</b>; full <code>rehearse_demo.js</code> needs Ollama warm (chat phase); record backup video and test offline; preflight + auth/proof/handover/fraud scripts already pass P0.</td></tr>
+      <tr><td><b>Do not claim</b></td><td>Not field-validated; not calibrated probabilities; not a fraud verdict; not production-ready; not provably optimal stack; seal is not proof of physical delivery; 8 signals not mutually independent; Influx/MQTT/Keycloak not required for core demo.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ok"><b>If you remember only five sentences:</b> (1) SwiftDeliver is a self-hosted last-mile platform with real OSRM pricing, OR-Tools dispatch, rotating-code/chained-HMAC delivery proof and a synthetic-data trajectory anomaly model used strictly for human review. (2) Its AI numbers are honest and modest: precision 0.647 / recall 0.530 on an independent-seed synthetic holdout; run rule TPR 81.6% / FPR 9.5%; ~8% precision at 1% prevalence; 0/150 real field runs. (3) P0 fixed admin-only alerts, sealed-delivery reassignment, ARRIVED tracking, a multi-stop guard for concurrent on-tour deliveries, and safe Compose defaults (loopback, TZ, Influx off); 279 tests and 4 CI jobs are green. (4) Remaining post-exam blockers are seal v3 + separate proof key, Influx privacy, device timestamps/source trust, durable trails, cookies/CSP, backups/anchors, full-stack CI and pilot governance (CNDP/DPIA/shadow/STAGED protocol). (5) Judge it as a strong academic prototype with exceptional honesty and breadth — not as a production fraud detector.</div>
 </section>
 
 <!-- END -->

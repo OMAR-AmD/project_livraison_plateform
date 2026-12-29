@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SwiftDeliver — Things to Remember (P0 revision)</title>
+<style>
+  @page { size: A4; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.4; color: #1c2733; margin: 0; }
+  h1 { color: #14324f; font-size: 21pt; margin: 0 0 4px; border-bottom: 3px solid #0b6e6e; padding-bottom: 5px; }
+  h2 { color: #14324f; font-size: 13pt; margin: 1.1em 0 .35em; border-bottom: 1px solid #d7dee5; padding-bottom: 2px; }
+  h3 { color: #0b5d6e; font-size: 10.4pt; margin: .8em 0 .25em; }
+  p { margin: .35em 0 .6em; }
+  ul { margin: .25em 0 .6em; padding-left: 1.25em; }
+  li { margin: .15em 0; }
+  table { width: 100%; border-collapse: collapse; margin: .4em 0 .8em; font-size: 8.5pt; line-height: 1.3; }
+  thead { display: table-header-group; }
+  th { background: #eaf2f6; text-align: left; padding: 5px 6px; border: 1px solid #c9d5df; }
+  td { padding: 4px 6px; border: 1px solid #d8e0e7; vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  code { font-family: Consolas, monospace; font-size: 8.4pt; background: #f1f5f8; padding: 1px 3px; }
+  .callout { border: 1px solid #b9d4e2; border-left: 4px solid #1f6f8b; background: #eef7fb; padding: 7px 10px; margin: .55em 0 .8em; }
+  .warn { border: 1px solid #e5c07b; border-left: 4px solid #c58a12; background: #fff8e8; padding: 7px 10px; margin: .55em 0 .8em; }
+  .danger { border: 1px solid #e3b1b1; border-left: 4px solid #b33a3a; background: #fdf0f0; padding: 7px 10px; margin: .55em 0 .8em; }
+  .ok { border: 1px solid #b4d8bf; border-left: 4px solid #2d7a48; background: #eff8f2; padding: 7px 10px; margin: .55em 0 .8em; }
+  .meta { color: #5b6875; font-size: 8.6pt; margin-bottom: 8px; }
+  .badge { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 1px 6px; border-radius: 9px; border: 1px solid #c9d5df; background: #f4f8fa; }
+  .badge.ok { background: #e7f5ec; border-color: #9dccb0; color: #1e5d38; }
+  .badge.warn { background: #fff3d6; border-color: #e2c078; color: #6b4a00; }
+  .badge.red { background: #fbe5e5; border-color: #e0aaaa; color: #8b2222; }
+  .small { font-size: 8.4pt; }
+</style>
+</head>
+<body>
+
+<h1>SwiftDeliver — Things to Remember</h1>
+<div class="meta">Quick revision sheet · P0 revision · commit <code>01fbcab</code> · 29 December 2026 · companion to the complete project dossier</div>
+
+<div class="callout"><b>30-second pitch:</b> SwiftDeliver is a self-hosted last-mile delivery platform (Client / Courier / Admin) built on a Java/Spring Boot modular monolith + Next.js 14, PostgreSQL 15/pgvector, Redis, OSRM and OR-Tools. It combines <b>server-side road pricing</b>, <b>constrained auto-dispatch</b>, <b>rotating-code + chained-HMAC delivery proof</b>, and a <b>synthetic-data trajectory-integrity model used strictly for human review</b>. It is a strong academic prototype, <b>not production-ready</b>, and a 150-run field pilot is <b>not yet ready as designed</b>.</div>
+
+<h2>1. Verified numbers (memorise the exact values)</h2>
+<table>
+  <thead><tr><th>Item</th><th>Value</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>Backend tests</td><td><b>279 passed, 0 failures</b> (local, OSRM up)</td><td>CI backend lacks OSRM: 1 dispatch test skips there; 4 CI jobs green on P0 commit <code>01fbcab</code>, run <code>52604371562</code></td></tr>
+    <tr><td>AI model v2</td><td><b>120 trees</b>, depth 12, leaf 5, threshold <b>0.775</b>, 1.5 MB gz JSON, <code>synthetic=true</code></td><td>Java↔Python parity worst diff <b>2.2e-16</b>; 23 µs/fix (~43,450/s single thread); cold load ~552 ms</td></tr>
+    <tr><td>Dataset counts</td><td>Internal <b>60 honest + 150 fraud</b> (5 patterns incl. PARKED_FAR 30/30); noisy holdout <b>60 + 158</b> (4 patterns, PARKED_FAR absent); run rule <b>98 fraud + 400 honest</b>; field <b>0/150</b></td><td>Different studies, not contradictory. Run rule tuned on seed 111, reported seed 222 + 400 fresh honest; 0.97 hard-coded after inspecting tune candidates; not pre-registered</td></tr>
+    <tr><td>AI headline (synthetic, independent-seed noisy holdout)</td><td>Precision <b>0.647</b>, recall <b>0.530</b>, F1 <b>0.583</b> (95% CI F1 0.543–0.622); honest fixes flagged 1.26%</td><td>Same generator as training → “independent-seed”, not field validation; holdout used to compare v1/v2</td></tr>
+    <tr><td>Shipped run rule</td><td><code>k=3</code> consecutive flagged fixes OR one fix ≥ 0.97 → <b>TPR 80/98 = 81.6%</b>, <b>FPR 38/400 = 9.5%</b></td><td>TPR ≈73–88%, FPR ≈7.0–12.8% (Wilson, sampling only); 22/25 TELEPORT caught at run level</td></tr>
+    <tr><td>Base-rate projection (algebra)</td><td>Precision <b>8.0%</b> at 1% prevalence, <b>31.1%</b> at 5%, <b>68.2%</b> at 20%; ~9.4 false alerts / 100 honest deliveries; ~5 h review/week at 1,000 deliveries/week &amp; 3 min/review</td><td>At 1% prevalence ~92% of alerts are false → triage with mandatory human review, never automated verdict</td></tr>
+    <tr><td>Load / footprint</td><td>Read <b>1,175 req/s</b> p95 11.5–16.9 ms; Influx direct write <b>1,053.7 pts/s</b> p95 16.2 ms; idle <b>~1.6 GiB</b> (OSRM 777 MiB); backend image 707 MB, frontend 225 MB</td><td>Local laptop measurements, loopback, fresh connections; not closed-loop PATCH load/soak; Influx probe is direct API, not full app path</td></tr>
+  </tbody>
+</table>
+
+<h2>2. P0 — what changed after the two reviews (29 Dec)</h2>
+<ul>
+  <li><b>Admin-only alerts:</b> automatic run-rule notification goes to ADMIN users only; the client is never told “under review” before a human decision (10-min per-delivery cooldown).</li>
+  <li><b>Sealed invariants:</b> sealed delivery cannot be reassigned (new P0 guard), unassigned (existing), or re-sealed; client/admin delete writes a signed tombstone first.</li>
+  <li><b>ARRIVED tracking:</b> location broadcasts now accepted in <b>IN_TRANSIT or ARRIVED</b> (previously backend rejected ARRIVED while the UI kept sending).</li>
+  <li><b>Multi-stop guard:</b> when the courier has another delivery <b>on tour</b> (IN_TRANSIT/ARRIVED; planned ASSIGNED alone does <b>not</b> trigger), only the live Redis position is stored; single-target scoring, breadcrumbs and alerts are skipped. Integrity panel marks <code>TRAJECTORY_ANOMALY</code> and <code>ROUTE_DEVIATION</code> <code>UNAVAILABLE</code> with an explicit multi-stop note. True multi-stop-aware targets = post-exam.</li>
+  <li><b>Compose hardening:</b> Postgres/Redis/OSRM/Influx host ports bound to <code>127.0.0.1</code>; <code>TZ=Africa/Casablanca</code>; <code>SPRING_PROFILES_ACTIVE</code> env-overridable (default <code>demo</code>); <b>InfluxDB ingestion OFF by default</b> (<code>INFLUX_ENABLED=false</code>); backend healthcheck <code>curl -fsS /api/v1/health</code>; <code>.env.example</code> documents separate <code>PROOF_HMAC_KEY</code>.</li>
+  <li><b>Dossier/doc corrections:</b> removed “calibrated suspicion”, “external noisy holdout”, “8 independent signals”, misleading “explainable”; documented unbound proof fields, key-default risk, inactive anchor, pilot not-ready, dataset map, Wilson intervals, draft leftovers.</li>
+  <li><b>Demo verification updated:</b> <code>verify_fraud_panel.js</code> now uses courier1 honest / courier2 fraud so the same-courier demo is not a multi-stop round.</li>
+</ul>
+
+<h2>3. Precise answers to the hard questions</h2>
+<table>
+  <thead><tr><th>Question</th><th>Answer to give</th></tr></thead>
+  <tbody>
+    <tr><td>Is it validated fraud detection?</td><td><b>No.</b> Synthetic-data anomaly triage for human review; 0/150 field runs; scores are not calibrated probabilities; no fraud verdict is automated.</td></tr>
+    <tr><td>Why is precision 64.7% / 8% at 1%?</td><td>Holdout class mix is artificial (158 fraud/60 honest) and rule FPR is 9.5%; at 1% prevalence the algebra gives ~8% precision. That is exactly why alerts are admin-only and human review is mandatory.</td></tr>
+    <tr><td>Are the 8 signals independent?</td><td><b>No.</b> They are separate checks independent <i>of the model</i>, but several share GPS data. Proof seal detects record tampering (not courier behaviour); handover code is context; completion distance can be legitimate with a verified code; courier history has no decay yet (post-exam).</td></tr>
+    <tr><td>Won’t multi-stop rounds trigger false alarms?</td><td>In v2 yes (features/direct route assume one target). <b>P0 guard</b> skips single-target scoring/breadcrumbs while another delivery is on tour and shows signals UNAVAILABLE; a proper multi-stop-aware model is post-exam; this is a known limitation.</td></tr>
+    <tr><td>What does the proof seal actually prove?</td><td>HMAC-SHA256 binds <code>v2|delivery|courier|client|lat|lng|timestamp|prevHash</code>, chain + tombstones. It does <b>not</b> bind <code>code_verified</code>, <code>proof_distance_m</code> or drop-off coords; it proves integrity of signed records, <b>not</b> physical delivery. Key defaults to JWT secret; legacy static code still accepted; external anchor inactive; seal v3 + separate key post-exam.</td></tr>
+    <tr><td>Can a courier spoof GPS?</td><td>Yes in principle — GPS is declarative; slow plausible spoofing can evade, and proximity sealing trusts client coordinates. We layer rotating code, proof, separate signals and human review; no complete solution.</td></tr>
+    <tr><td>What about privacy?</td><td>Field collection is opt-in/disabled, ~50 m snapped, no raw client address, 90-day purge; <b>InfluxDB ingestion is now off by default</b> because when enabled it writes raw unsnapped GPS without consent/purge; operational DB retains exact addresses indefinitely; no DPIA/CNDP/Law 09-08/worker appeal yet — pilot prerequisites. ~50 m field data is pseudonymous, not anonymous.</td></tr>
+    <tr><td>Why no WebSocket?</td><td>Read capacity 1,175 req/s supports 2 s REST polling at pilot scale; the dead STOMP stack was unused and unsecured and was removed. SSE handles notifications (header auth, no URL token) but is not revalidated mid-stream; SSE location stream via Redis pub/sub is the scale-out path.</td></tr>
+    <tr><td>Can it scale?</td><td>Not horizontally today: RunState, SSE emitters and login limiter are in-memory (lost on restart). Path: Redis state/limiter, shared pub/sub, migration job; single-instance numbers and 4 GB VPS sizing are documented.</td></tr>
+    <tr><td>Why Influx/MQTT/Keycloak if optional?</td><td>Optional extensions; Influx is off by default and its privacy/retention gap must be fixed or it should be replaced (Postgres/Timescale); MQTT could move to a profile; Keycloak is opt-in. Core demo does not need them.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Demo-day reminders</h2>
+<ul>
+  <li>Morning: start Docker Desktop; run <code>powershell -ExecutionPolicy Bypass -File scripts/demo_preflight.ps1</code> → must end with <b>DEMO PREFLIGHT: ALL CHECKS PASSED</b> (it passed after P0: 7 services, 120 trees, OSRM, Prometheus, logins, SSE token rejected).</li>
+  <li>Run <code>node verify_fraud_panel.js</code> (honest courier1 vs fraud courier2; 17/17 on P0) or pre-run it with <code>KEEP=1</code> to show the panel; clean up afterwards.</li>
+  <li><b>Do not</b> start two deliveries IN_TRANSIT for the same courier when demonstrating AI tags — that is a multi-stop round and signals will be UNAVAILABLE by design. Use two couriers (the script now does) or one delivery per courier.</li>
+  <li><b>Influx GPS history is empty unless <code>INFLUX_ENABLED=true</code></b> (off by default). Skip that panel or opt in explicitly before the demo; never enable for a pilot without consent/snapping/retention.</li>
+  <li>Client no longer gets an automatic “under review” notification; alerts go to admins only. <code>ARRIVED</code> keeps broadcasting location; sealed deliveries cannot be reassigned/unassigned; deletion leaves a tombstone.</li>
+  <li>Offline coordinates: pickup <code>33.58910, -7.63110</code>, drop-off <code>33.57310, -7.58980</code> (pasting them needs no Nominatim; ~5.7 km OSRM route).</li>
+  <li>P0 verification already passed: preflight all pass; auth 11/11; proof 23/23; handover 12/12; fraud panel 17/17; auth E2E 15/15. Full timed <code>rehearse_demo.js</code> still to run with <b>Ollama + models warm</b> (chat phase); then record the 3–5 min backup video and test it offline.</li>
+  <li>Local stack state: backend local JWT mode (OIDC disabled), Keycloak stopped, Mosquitto TLS on 8883, Influx ingestion off, data services loopback-bound. Book a fresh order per demo (simulator auto-delivers).</li>
+</ul>
+
+<h2>5. What remains after the exam (do not over-claim)</h2>
+<table>
+  <thead><tr><th>Area</th><th>Post-exam / pilot prerequisite</th></tr></thead>
+  <tbody>
+    <tr><td>Proof &amp; keys</td><td>Seal v3 binding <code>code_verified</code>, <code>proof_distance_m</code>, drop-off/verification method; separate mandatory <code>PROOF_HMAC_KEY</code> with versioning/KMS/rotation; remove legacy static handover code; mandatory off-host anchors.</td></tr>
+    <tr><td>Privacy &amp; data path</td><td>Influx gating/snapping/retention or replacement by Postgres/Timescale; device timestamps + accuracy with bounded validation; server-enforced field mode/source trust; durable trajectory summaries beyond 120-point/6 h Redis trail; remove/soft-hide policy for client deletion if desired; price <code>NUMERIC/BigDecimal</code>.</td></tr>
+    <tr><td>AI validation</td><td>Redesigned 150-run pilot: shadow mode (admin-only), natural FIELD runs for FPR/usability + separate consented STAGED anomalies for sensitivity; pre-registration; two blind annotators; split by courier/time; locked fresh holdout; calibration (Platt/isotonic, Brier, PR-AUC); compare RF vs tuned rules/logistic/gradient boosting; windowed loop features; multi-stop-aware targets; include PARKED_FAR.</td></tr>
+    <tr><td>Legal / worker</td><td>Morocco Law 09-08 / CNDP legal advice, DPIA, consent + worker notice, own-flag access, appeal path, no sanction based on signals alone, retention limits for trails/snapshots/reviews; address automation bias/power imbalance.</td></tr>
+    <tr><td>Security / ops</td><td>HttpOnly cookies/BFF + tighter CSP; SSE revocation mid-stream; OIDC <code>email_verified</code>; trusted-proxy XFF + global rate limits; backup/restore drill; encrypted backups; SAST/SCA/SBOM/Gitleaks/Dependabot; move state/limiter to Redis for multi-instance; automated Prometheus/Grafana/alerting.</td></tr>
+    <tr><td>CI / frontend</td><td>Full-stack E2E in CI with tiny OSRM service; write-path/soak load tests; Testcontainers; TypeScript + OpenAPI-generated types; component tests; Spring AI GA/thin adapter; slim 707 MB backend image.</td></tr>
+  </tbody>
+</table>
+
+<div class="danger"><b>Do NOT claim:</b> field-validated AI; calibrated probabilities; automated fraud detection; production readiness; provably optimal stack; “8 independent signals”; “seal proves delivery happened”; “any edited DB field breaks the MAC”; Influx/MQTT/Keycloak required for the core demo; 150 natural runs will measure recall (they won’t — ~22% chance of zero positives).</div>
+
+<div class="ok"><b>Five-sentence memory hook:</b> (1) SwiftDeliver is a self-hosted last-mile platform with real OSRM pricing, OR-Tools dispatch, rotating-code + chained-HMAC proof and a synthetic-data trajectory anomaly model used strictly for human review. (2) AI is honest and modest: 0.647 / 0.530 / 0.583 on an independent-seed synthetic holdout; run rule TPR 81.6% / FPR 9.5%; ~8% precision at 1% prevalence; 0/150 field runs. (3) P0 fixed admin-only alerts, sealed reassignment, ARRIVED tracking, multi-stop guard for concurrent on-tour deliveries, and safe Compose defaults; 279 tests and 4 CI jobs are green. (4) Remaining blockers are seal v3 + separate key, Influx privacy, device timestamps/source trust, durable trails, cookies/CSP, backups/anchors, full-stack CI and pilot governance. (5) Present it as a strong academic prototype with unusual honesty and breadth — not as a production fraud detector.</div>
+
+</body>
+</html>
