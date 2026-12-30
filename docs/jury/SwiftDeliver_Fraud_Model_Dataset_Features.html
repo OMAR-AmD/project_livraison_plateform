@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1700px; background: #f5f8fa; color: #1c2733;
+          font-family: "Segoe UI", Arial, sans-serif; padding: 34px 38px 30px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 18px; }
+  .kicker { color: #0b6e6e; font-size: 12px; font-weight: 700; letter-spacing: 1.3px; margin-bottom: 5px; }
+  h1 { margin: 0 0 8px; color: #0f2742; font-size: 32px; line-height: 1.1; }
+  .sub { color: #5b6875; font-size: 13.5px; line-height: 1.45; max-width: 1050px; }
+  .chips { display: flex; flex-direction: column; gap: 7px; align-items: flex-end; }
+  .chip { background: #0f2742; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .chip.teal { background: #0b6e6e; }
+  .chip.amber { background: #fff4da; color: #7b5600; border: 1px solid #e2c078; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #d4dee6; border-radius: 10px; padding: 11px 14px; }
+  .card b { display: block; color: #0f2742; font-size: 17px; margin-bottom: 2px; }
+  .card span { color: #5b6875; font-size: 11.5px; }
+  .table-wrap { background: #fff; border: 1px solid #d4dee6; border-radius: 10px; overflow: hidden; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  thead th { background: #0f2742; color: #fff; padding: 9px 6px; text-align: center; border-right: 1px solid #2b4663; }
+  thead th:first-child { width: 64px; }
+  thead th:last-child { width: 128px; }
+  thead th.out { background: #0b4b55; }
+  .fname { display: block; font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700; }
+  .fdesc { display: block; font-weight: 400; font-size: 9.5px; color: #c9d8e4; margin-top: 2px; }
+  td { border-bottom: 1px solid #e3eaf0; padding: 7px 5px; text-align: center; font-size: 11.5px; }
+  tbody tr:nth-child(even) { background: #f8fafb; }
+  td.idx { font-family: Consolas, monospace; color: #5b6875; font-size: 11px; }
+  td.num { font-family: Consolas, monospace; font-size: 11.4px; font-variant-numeric: tabular-nums; }
+  td.score { font-family: Consolas, monospace; font-weight: 700; border-left: 2px solid #d4dee6; }
+  td.flag { font-size: 10px; font-weight: 700; color: #5b6875; }
+  tr.flagged td { background: #fff0f0 !important; }
+  tr.flagged td.score { color: #a83232; }
+  tr.flagged td.flag { color: #a83232; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 30px; margin-top: 15px; padding: 12px 15px;
+             background: #fff; border: 1px solid #d4dee6; border-radius: 10px; font-size: 11.5px; color: #3d4a56; }
+  .legend b { color: #0f2742; }
+  .note { margin-top: 12px; padding: 9px 13px; border-left: 4px solid #b97a10; background: #fff8e8;
+           border-top: 1px solid #ead8ad; border-right: 1px solid #ead8ad; border-bottom: 1px solid #ead8ad;
+           font-size: 11.5px; color: #5b4a20; line-height: 1.45; }
+  .foot { margin-top: 9px; color: #7a8793; font-size: 10.5px; display: flex; justify-content: space-between; }
+  code { font-family: Consolas, monospace; }
+</style></head><body>
+  <div class="top">
+    <div>
+      <div class="kicker">SWIFTDELIVER · MODÈLE D’INTÉGRITÉ DE TRAJECTOIRE · V2 SYNTHÉTIQUE</div>
+      <h1>Dataset du modèle — toutes les features</h1>
+      <div class="sub">Une ligne = un <b>fix GPS</b> (une position) traité par le Random Forest. Les 8 colonnes d’entrée sont exactement les features du modèle ; le score et le flag sont la sortie du modèle, pas des features.</div>
+    </div>
+    <div class="chips">
+      <div class="chip teal">8 FEATURES D’ENTRÉE</div>
+      <div class="chip">120 ARBRES · SEUIL 0,775</div>
+      <div class="chip amber">DONNÉES SYNTHÉTIQUES · 0/150 TERRAIN</div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="card"><b>56 860</b><span>broadcasts d’entraînement (synthétiques)</span></div>
+    <div class="card"><b>120</b><span>arbres · profondeur 12 · feuilles min. 5</span></div>
+    <div class="card"><b>0,775</b><span>seuil de décision par fix (non calibré)</span></div>
+    <div class="card"><b>200</b><span>vecteurs de parité Python/Java (dont 18 extraits ici)</span></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>fix</th>
+        <th><span class='fname'>speed_mps</span><span class='fdesc'>Vitesse (m/s)</span></th><th><span class='fname'>accel_mps2</span><span class='fdesc'>Accélération (m/s²)</span></th><th><span class='fname'>dist_to_target_m</span><span class='fdesc'>Distance cible (m)</span></th><th><span class='fname'>progress_ratio</span><span class='fdesc'>Progression (0–1)</span></th><th><span class='fname'>heading_change_deg</span><span class='fdesc'>Changement de cap (°)</span></th><th><span class='fname'>target_bearing_err</span><span class='fdesc'>Écart cap / cible (°)</span></th><th><span class='fname'>stall_seconds</span><span class='fdesc'>Temps sans progrès (s)</span></th><th><span class='fname'>progress_rate</span><span class='fdesc'>Taux de progression (m/s)</span></th>
+        <th class="out"><span class="fname">score</span><span class="fdesc">sortie du modèle</span></th>
+        <th class="out"><span class="fname">fix flag</span><span class="fdesc">score ≥ 0,775</span></th>
+      </tr></thead>
+      <tbody>
+        <tr class=''><td class='idx'>#004</td><td class='num'>4.02</td><td class='num'>-0.18</td><td class='num'>1,977.24</td><td class='num'>0.79</td><td class='num'>39.44</td><td class='num'>34.48</td><td class='num'>0.00</td><td class='num'>3.33</td><td class='score'>0.075</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#005</td><td class='num'>15.65</td><td class='num'>1.16</td><td class='num'>2,871.40</td><td class='num'>0.15</td><td class='num'>4.83</td><td class='num'>22.44</td><td class='num'>0.00</td><td class='num'>14.52</td><td class='score'>0.035</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#010</td><td class='num'>9.00</td><td class='num'>-0.61</td><td class='num'>2,605.63</td><td class='num'>0.47</td><td class='num'>1.46</td><td class='num'>31.78</td><td class='num'>30.00</td><td class='num'>7.69</td><td class='score'>0.422</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#014</td><td class='num'>1.60</td><td class='num'>0.06</td><td class='num'>2,750.63</td><td class='num'>0.36</td><td class='num'>49.65</td><td class='num'>50.89</td><td class='num'>30.00</td><td class='num'>1.01</td><td class='score'>0.485</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#035</td><td class='num'>4.09</td><td class='num'>0.00</td><td class='num'>1,251.81</td><td class='num'>0.69</td><td class='num'>40.68</td><td class='num'>8.08</td><td class='num'>0.00</td><td class='num'>4.05</td><td class='score'>0.068</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#038</td><td class='num'>8.12</td><td class='num'>-0.26</td><td class='num'>6,729.59</td><td class='num'>0.06</td><td class='num'>32.91</td><td class='num'>7.20</td><td class='num'>0.00</td><td class='num'>8.05</td><td class='score'>0.182</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#042</td><td class='num'>1.23</td><td class='num'>0.10</td><td class='num'>8.49</td><td class='num'>1.00</td><td class='num'>119.82</td><td class='num'>111.23</td><td class='num'>30.00</td><td class='num'>0.37</td><td class='score'>0.000</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#044</td><td class='num'>6.83</td><td class='num'>0.10</td><td class='num'>4,125.98</td><td class='num'>0.40</td><td class='num'>14.32</td><td class='num'>1.02</td><td class='num'>0.00</td><td class='num'>6.83</td><td class='score'>0.083</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#049</td><td class='num'>2.99</td><td class='num'>-0.39</td><td class='num'>2,564.24</td><td class='num'>0.49</td><td class='num'>6.82</td><td class='num'>23.82</td><td class='num'>0.00</td><td class='num'>2.74</td><td class='score'>0.057</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#051</td><td class='num'>4.14</td><td class='num'>0.07</td><td class='num'>4,408.84</td><td class='num'>0.01</td><td class='num'>5.08</td><td class='num'>70.25</td><td class='num'>20.00</td><td class='num'>1.42</td><td class='score'>0.156</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#052</td><td class='num'>6.62</td><td class='num'>-0.20</td><td class='num'>541.86</td><td class='num'>0.88</td><td class='num'>138.67</td><td class='num'>72.17</td><td class='num'>10.00</td><td class='num'>2.38</td><td class='score'>0.312</td><td class='flag'>non signalé</td></tr><tr class='flagged'><td class='idx'>#086</td><td class='num'>0.89</td><td class='num'>-0.09</td><td class='num'>5,737.01</td><td class='num'>0.00</td><td class='num'>155.37</td><td class='num'>118.58</td><td class='num'>120.00</td><td class='num'>-0.43</td><td class='score'>0.989</td><td class='flag'>FLAGGED ≥ 0.775</td></tr><tr class=''><td class='idx'>#089</td><td class='num'>15.37</td><td class='num'>0.48</td><td class='num'>9,236.59</td><td class='num'>0.00</td><td class='num'>21.17</td><td class='num'>9.98</td><td class='num'>90.00</td><td class='num'>15.14</td><td class='score'>0.046</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#125</td><td class='num'>6.42</td><td class='num'>-0.01</td><td class='num'>1,364.08</td><td class='num'>0.41</td><td class='num'>7.07</td><td class='num'>24.17</td><td class='num'>0.00</td><td class='num'>5.88</td><td class='score'>0.094</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#130</td><td class='num'>2.03</td><td class='num'>-0.02</td><td class='num'>2,101.35</td><td class='num'>0.68</td><td class='num'>170.64</td><td class='num'>112.86</td><td class='num'>60.00</td><td class='num'>-0.78</td><td class='score'>0.653</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#150</td><td class='num'>1.07</td><td class='num'>-0.25</td><td class='num'>4,847.21</td><td class='num'>0.41</td><td class='num'>28.62</td><td class='num'>32.10</td><td class='num'>90.00</td><td class='num'>0.91</td><td class='score'>0.242</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#162</td><td class='num'>5.51</td><td class='num'>-0.04</td><td class='num'>2,343.54</td><td class='num'>0.73</td><td class='num'>66.96</td><td class='num'>44.22</td><td class='num'>0.00</td><td class='num'>3.98</td><td class='score'>0.121</td><td class='flag'>non signalé</td></tr><tr class=''><td class='idx'>#196</td><td class='num'>7.18</td><td class='num'>-0.04</td><td class='num'>10,238.47</td><td class='num'>0.17</td><td class='num'>17.48</td><td class='num'>5.91</td><td class='num'>880.00</td><td class='num'>7.14</td><td class='score'>0.022</td><td class='flag'>non signalé</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <div><b>1.</b> <code>speed_mps</code> — vitesse calculée entre deux positions (m/s).</div>
+    <div><b>5.</b> <code>heading_change_deg</code> — variation brusque du cap entre deux fixes (°).</div>
+    <div><b>2.</b> <code>accel_mps2</code> — accélération estimée (m/s²).</div>
+    <div><b>6.</b> <code>target_bearing_err</code> — écart entre le cap et la direction de la cible (°).</div>
+    <div><b>3.</b> <code>dist_to_target_m</code> — distance restante à la cible / drop-off (m).</div>
+    <div><b>7.</b> <code>stall_seconds</code> — temps cumulé sans progrès ≥ 25 m (s).</div>
+    <div><b>4.</b> <code>progress_ratio</code> — progression par rapport au point de départ (0 à 1).</div>
+    <div><b>8.</b> <code>progress_rate</code> — vitesse de réduction de la distance à la cible (m/s).</div>
+  </div>
+
+  <div class="note"><b>À lire honnêtement :</b> ces lignes sont un <b>extrait réel de <code>ml/trajectory_fraud_rf_parity.json</code></b> (vecteurs de parité du modèle v2), pas une table PostgreSQL. Le dataset d’entraînement synthétique est généré hors ligne par <code>ml/train_fraud_model.py</code> ; l’application stocke les trails live dans Redis et les revues/snapshots dans PostgreSQL. Le score n’est pas une probabilité calibrée : il produit un flag par fix (seuil 0,775) ; la règle de run (<code>k=3</code> fixes consécutifs ou un fix ≥ 0,97) agrège au niveau course, puis une revue humaine décide.</div>
+
+  <div class="foot"><span>Source : <code>ml/trajectory_fraud_rf_parity.json</code> · modèle : <code>backend/src/main/resources/model/trajectory_fraud_rf.json.gz</code> · v2 2026-12-13</span><span>SwiftDeliver · P0 commit 01fbcab</span></div>
+</body></html>
